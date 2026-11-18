@@ -73,6 +73,12 @@ Settings Reference
    running :program:`pw admin gc`. Accepts duration suffixes: `s`, `m`, `h`,
    `d` (days) and `w` (weeks). Set to `0s` to disable event purging.
 
+.. confval:: [database].log-queries
+   :type: bool
+   :default: `false`
+
+   Log all queries. Useful for debugging.
+
 .. confval:: [http].listen
    :type: string
    :default: `"127.0.0.1:8080"`

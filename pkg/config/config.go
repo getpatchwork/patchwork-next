@@ -26,6 +26,7 @@ type DatabaseConfig struct {
 	URL         string   `help:"Database connection URL." completion:"sqlite://,postgres://,mysql://"`
 	AutoSync    bool     `help:"Automatically run pending migrations at startup."`
 	EventMaxAge Duration `help:"Maximum age of events. Used by pw admin gc." default:"30d"`
+	LogQueries  bool     `help:"Log all queries. Useful for debugging." default:"false"`
 }
 
 type IngressConfig struct {
