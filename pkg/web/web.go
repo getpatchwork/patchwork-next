@@ -164,19 +164,17 @@ func coverURL(linkname, msgid string) string {
 }
 
 func sortURL(d patchListData, newSort string) string {
-	return fmt.Sprintf("/project/%s/list?order=%s%s",
-		d.Project.Linkname, newSort, d.BaseQuery)
+	// TODO replace with Clone in go 1.27
+	bq, _ := url.ParseQuery(d.BaseQuery.Encode())
+	bq.Set("order", newSort)
+	return fmt.Sprintf("/project/%s/list?%s", d.Project.Linkname, bq.Encode())
 }
 
-func pageURL(baseQuery string, page int) string {
-	if strings.Contains(baseQuery, "page=") {
-		return baseQuery
-	}
-	sep := "&"
-	if baseQuery == "" {
-		sep = "?"
-	}
-	return fmt.Sprintf("%s%spage=%d", baseQuery, sep, page)
+func pageURL(baseQuery url.Values, page int) string {
+	// TODO replace with Clone in go 1.27
+	bq, _ := url.ParseQuery(baseQuery.Encode())
+	bq.Set("page", strconv.Itoa(page))
+	return "?" + bq.Encode()
 }
 
 func highlightDiff(diff string) string {

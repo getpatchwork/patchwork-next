@@ -128,10 +128,6 @@ func (h *webHandler) PatchList(w http.ResponseWriter, r *http.Request) {
 			qp[k] = v
 		}
 	}
-	bq := ""
-	if len(qp) > 0 {
-		bq = "?" + qp.Encode()
-	}
 
 	states, err := q.ListStates()
 	if err != nil {
@@ -165,7 +161,7 @@ func (h *webHandler) PatchList(w http.ResponseWriter, r *http.Request) {
 		PerPage:     perPage,
 		Total:       int(total),
 		TotalPages:  totalPages,
-		BaseQuery:   bq,
+		BaseQuery:   qp,
 		SeriesNames: seriesNames,
 		TagAbbrevs:  tagAbbrevs,
 		Bundles:     bundles,

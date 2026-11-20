@@ -7,6 +7,7 @@ package web
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/getpatchwork/patchwork/pkg/db"
@@ -23,7 +24,7 @@ type patchListData struct {
 	PerPage     int
 	Total       int
 	TotalPages  int
-	BaseQuery   string
+	BaseQuery   url.Values
 	SeriesNames map[int]string
 	TagAbbrevs  []string
 	Bundles     []db.Bundle
@@ -381,7 +382,7 @@ templ sortHeader(label string, field string, class string, d patchListData) {
 	</th>
 }
 
-templ pagination(page int, totalPages int, baseQuery string) {
+templ pagination(page int, totalPages int, baseQuery url.Values) {
 	<nav>
 		if page > 1 {
 			<a href={ templ.SafeURL(pageURL(baseQuery, page-1)) }>&laquo; Prev</a>
