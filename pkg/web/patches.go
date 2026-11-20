@@ -38,7 +38,9 @@ func (h *webHandler) PatchList(w http.ResponseWriter, r *http.Request) {
 		page = 1
 	}
 	perPage := h.cfg.Http.WebPageSize
-	if user := getWebUser(r); user != nil && user.ItemsPerPage > 0 {
+
+	user := getWebUser(r)
+	if user != nil && user.ItemsPerPage > 0 {
 		perPage = user.ItemsPerPage
 	}
 	if perPage > h.cfg.Http.WebPageMax {
@@ -155,6 +157,7 @@ func (h *webHandler) PatchList(w http.ResponseWriter, r *http.Request) {
 	data := patchListData{
 		PC:          h.projectPageCtx(r, project),
 		Project:     *project,
+		User:        user,
 		Patches:     patches,
 		Filters:     filters,
 		Sort:        sort,
