@@ -140,6 +140,19 @@ func TestBundleFilterOwner(t *testing.T) {
 	assert.Len(t, items, 0)
 }
 
+func TestBundleFilterOwnerByName(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	userID := s.insertUser(t, "bfo", "bfo@test")
+	s.exec(t, `INSERT INTO bundle (owner_id, project_id, name, public)
+		VALUES (?, ?, 'b', true)`, userID, projID)
+
+	items := getList(t, s, "/api/1.4/bundles/?owner=bfo")
+	assert.Len(t, items, 1)
+	items = getList(t, s, "/api/1.4/bundles/?owner=test")
+	assert.Len(t, items, 0)
+}
+
 func TestBundleFilterProject(t *testing.T) {
 	s := newTestServer(t)
 	projID := s.insertProject(t)

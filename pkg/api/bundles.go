@@ -335,7 +335,7 @@ func applyBundleFilters(q *bun.SelectQuery, input *ListBundlesInput) *bun.Select
 		if id, err := strconv.Atoi(input.Owner); err == nil {
 			q = q.Where("bundle.owner_id = ?", id)
 		} else {
-			q = q.Where("bundle.owner_id IN (SELECT id FROM user WHERE username = ?)", input.Owner)
+			q = q.Where("bundle.owner_id IN (SELECT id FROM auth_user WHERE username = ?)", input.Owner)
 		}
 	}
 	if input.Public != "" {
