@@ -307,6 +307,14 @@ patch-list .checkbox {
 	text-align: center;
 }
 
+.col-id > button {
+	border-radius: 3px;
+	padding: 1px 8px;
+	border: 1px solid #ccc;
+	background: #f5f5f5;
+	color: #555;
+}
+
 /* --- patch actions --- */
 patch-actions {
 	display: flex;

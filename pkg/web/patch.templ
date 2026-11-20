@@ -39,7 +39,9 @@ type patchDetailData struct {
 
 templ downloadLinks(submissionid int, linkname, msgid string, series *db.Series) {
 	<download-links>
-		<button>{ submissionid }</button>
+		<button class="btn-copy" data-clipboard-text={ submissionid } title="Copy to Clipboard">
+			{ submissionid }
+		</button>
 		<a href={ templ.SafeURL(patchURL(linkname, msgid) + "/mbox") }>mbox</a>
 		if series != nil {
 			<a href={ templ.SafeURL(fmt.Sprintf("/series/%d/mbox", series.ID)) }>series</a>

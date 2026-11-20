@@ -254,8 +254,10 @@ templ patchRow(d *patchListData, p *db.Patch) {
 		</td>
 	}
 	if d.User != nil && d.User.ShowIds {
-		<td>
-			{ p.ID }
+		<td class="col-id">
+			<button type="button" class="btn-copy" data-clipboard-text={ p.ID } title="Copy to Clipboard">
+				{ p.ID }
+			</button>
 		</td>
 	}
 	<td>
