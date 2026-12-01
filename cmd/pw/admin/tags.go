@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"text/tabwriter"
 
@@ -20,7 +21,66 @@ import (
 type TagCmd struct {
 	List   TagListCmd   `cmd:"" help:"List tags."`
 	Create TagCreateCmd `cmd:"" help:"Create a tag."`
+	Update TagUpdateCmd `cmd:"" help:"Update a tag."`
 	Delete TagDeleteCmd `cmd:"" help:"Delete a tag."`
+}
+
+type TagUpdateCmd struct {
+	Name       string  `arg:"" help:"Tag name to update."`
+	NewName    *string `name:"new-name" help:"New tag name."`
+	Pattern    *string `help:"Regex pattern to match."`
+	Abbrev     *string `help:"Short abbreviation."`
+	ShowColumn *bool   `name:"show-column" negatable:"" help:"Show in list columns."`
+}
+
+func (c *TagUpdateCmd) Run(ctx context.Context) error {
+	queries, err := pw.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer queries.Rollback()
+	tag, err := queries.GetTagByName(c.Name)
+	if err != nil {
+		return fmt.Errorf("tag %q not found", c.Name)
+	}
+	q := queries.Update(tag).WherePK()
+	updated := false
+	if c.NewName != nil {
+		if *c.NewName == "" {
+			return fmt.Errorf("tag name cannot be empty")
+		}
+		q = q.Set("name = ?", *c.NewName)
+		updated = true
+	}
+	if c.Pattern != nil {
+		if _, err := regexp.Compile(*c.Pattern); err != nil {
+			return fmt.Errorf("invalid tag pattern: %w", err)
+		}
+		q = q.Set("pattern = ?", *c.Pattern)
+		updated = true
+	}
+	if c.Abbrev != nil {
+		if *c.Abbrev == "" {
+			return fmt.Errorf("tag abbreviation cannot be empty")
+		}
+		q = q.Set("abbrev = ?", *c.Abbrev)
+		updated = true
+	}
+	if c.ShowColumn != nil {
+		q = q.Set("show_column = ?", *c.ShowColumn)
+		updated = true
+	}
+	if !updated {
+		return fmt.Errorf("no fields to update")
+	}
+	if _, err := q.Exec(ctx); err != nil {
+		return err
+	}
+	if err := queries.Commit(); err != nil {
+		return err
+	}
+	fmt.Printf("Updated tag %q\n", c.Name)
+	return nil
 }
 
 type TagListCmd struct{}

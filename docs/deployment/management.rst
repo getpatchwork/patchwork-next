@@ -463,6 +463,33 @@ Create a new tag.
 
    Show in list columns (default: true).
 
+``pw admin tag update <name> ...``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. program:: pw admin tag update
+
+Update a tag's name, pattern, abbreviation, or list-column setting.
+
+.. option:: <name>
+
+   Current tag name.
+
+.. option:: --new-name <name>
+
+   Change the tag name.
+
+.. option:: --pattern <regex>
+
+   Change the matching pattern.
+
+.. option:: --abbrev <abbrev>
+
+   Change the abbreviation.
+
+.. option:: --show-column, --no-show-column
+
+   Show or hide the tag in list columns.
+
 ``pw admin tag delete <name>``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

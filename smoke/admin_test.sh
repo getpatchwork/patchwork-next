@@ -98,6 +98,15 @@ assert_eq 1 "$(db_count auth_token)" "auth_token rows"
 section "tags"
 pw admin tag create -n "Smoke-by" -p '^Smoke-by:' -a SM
 assert_contains "$(pw admin tag list)" "Smoke-by" "tag list"
+pw admin tag update Smoke-by --new-name Review-by --pattern '^Review-by:' \
+	--abbrev RV --no-show-column
+assert_eq 'Review-by|^Review-by:|RV|0' \
+	"$(sqlite3 -init /dev/null "$DB" "SELECT name, pattern, abbrev, show_column FROM tag WHERE name = 'Review-by';")" \
+	"tag update fields"
+if pw admin tag update Review-by --pattern '[' >"$WORKDIR/tag-update.out" 2>&1; then
+	fail "invalid tag pattern unexpectedly accepted"
+fi
+pw admin tag update Review-by --new-name Smoke-by --show-column
 pw admin tag delete -f "Smoke-by"
 
 section "states"
