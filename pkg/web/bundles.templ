@@ -5,7 +5,10 @@
 
 package web
 
-import "fmt"
+import (
+	"fmt"
+	"net/url"
+)
 
 templ bundleListPage(d bundleListData) {
 	@layout("Bundles", []breadcrumb{{Label: "Bundles"}}, d.PC) {
@@ -143,7 +146,7 @@ templ bundleDetailPage(d bundleDetailData) {
 										<td>{ p.Date.Format("2006-01-02") }</td>
 										<td>
 											if p.Submitter != nil {
-												<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%d", d.Bundle.Project.Linkname, p.SubmitterID)) }>{ personName(p.Submitter) }</a>
+												<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", d.Bundle.Project.Linkname, url.QueryEscape(p.Submitter.Email))) }>{ personName(p.Submitter) }</a>
 											}
 										</td>
 										<td>
@@ -176,7 +179,7 @@ templ bundleDetailPage(d bundleDetailData) {
 									<td>{ p.Date.Format("2006-01-02") }</td>
 									<td>
 										if p.Submitter != nil {
-											<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%d", d.Bundle.Project.Linkname, p.SubmitterID)) }>{ personName(p.Submitter) }</a>
+											<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", d.Bundle.Project.Linkname, url.QueryEscape(p.Submitter.Email))) }>{ personName(p.Submitter) }</a>
 										}
 									</td>
 									<td>

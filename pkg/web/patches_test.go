@@ -82,6 +82,77 @@ func TestPatchListActionDelegate(t *testing.T) {
 	require.False(t, archived)
 }
 
+func TestPatchListFiltersUsePublicValues(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Database.URL = "sqlite://" + filepath.Join(t.TempDir(), "test.db")
+	cfg.Http.WebPageSize = 10
+	cfg.Http.WebPageMax = 10
+	database, err := db.Open(cfg)
+	require.NoError(t, err)
+	t.Cleanup(func() { database.Close() })
+	ctx := context.Background()
+	require.NoError(t, migrations.RunMigrations(ctx, database))
+	q := db.New(ctx, database)
+	project := db.Project{Linkname: "test", Name: "Test", Listid: "test", Listemail: "test@test"}
+	require.NoError(t, q.Insert(&project))
+	personName := "Submitter"
+	person := db.Person{Email: "submitter+test@example.com", Name: &personName}
+	require.NoError(t, q.Insert(&person))
+	delegate := db.User{Username: "reviewer-name", Email: "reviewer@test", DateJoined: time.Now(), IsActive: true}
+	require.NoError(t, q.Insert(&delegate))
+	require.NoError(t, q.Insert(&db.ProjectMaintainer{ProjectID: project.ID, UserID: delegate.ID}))
+	var state db.State
+	require.NoError(t, q.Select(&state).Where("slug = ?", "accepted").Scan(ctx))
+	patch := db.Patch{
+		Msgid: "<filtered@test>", Date: time.Now(), Name: "filtered patch",
+		ProjectID: project.ID, SubmitterID: person.ID, StateID: &state.ID, DelegateID: &delegate.ID,
+	}
+	require.NoError(t, q.Insert(&patch))
+
+	h := &webHandler{cfg: cfg, db: database, csrfKey: []byte("test")}
+	router := chi.NewRouter()
+	router.Use(db.Middleware(database, nil))
+	router.Get("/project/{linkname}/list", h.PatchList)
+	request := func(params url.Values) string {
+		r := httptest.NewRequest(http.MethodGet, "/project/test/list?"+params.Encode(), nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		require.Equal(t, http.StatusOK, w.Code)
+		return w.Body.String()
+	}
+
+	body := request(url.Values{"state": {state.Slug}, "delegate": {delegate.Username}, "submitter": {person.Email}})
+	require.Contains(t, body, "filtered patch")
+	require.Contains(t, body, `value="accepted" selected`)
+	require.Contains(t, body, `value="reviewer-name" selected`)
+	require.Contains(t, body, "?submitter="+url.QueryEscape(person.Email))
+	require.Contains(t, body, "?delegate="+url.QueryEscape(delegate.Username))
+
+	for key, id := range map[string]int{"state": state.ID, "delegate": delegate.ID, "submitter": person.ID} {
+		body = request(url.Values{"state": {"all"}, key: {fmt.Sprint(id)}})
+		require.Contains(t, body, "filtered patch", key)
+	}
+	body = request(url.Values{"state": {fmt.Sprint(state.ID)}, "delegate": {fmt.Sprint(delegate.ID)}})
+	require.Contains(t, body, `value="accepted" selected`)
+
+	numericState := db.State{Name: "Numeric", Slug: fmt.Sprint(state.ID), Ordering: 1000}
+	require.NoError(t, q.Insert(&numericState))
+	numericDelegate := db.User{Username: fmt.Sprint(delegate.ID), Email: "numeric@test", DateJoined: time.Now(), IsActive: true}
+	require.NoError(t, q.Insert(&numericDelegate))
+	numericPerson := db.Person{Email: fmt.Sprint(person.ID)}
+	require.NoError(t, q.Insert(&numericPerson))
+	numericPatch := db.Patch{
+		Msgid: "<numeric@test>", Date: time.Now(), Name: "numeric patch",
+		ProjectID: project.ID, SubmitterID: numericPerson.ID, StateID: &numericState.ID, DelegateID: &numericDelegate.ID,
+	}
+	require.NoError(t, q.Insert(&numericPatch))
+	for key, value := range map[string]string{"state": numericState.Slug, "delegate": numericDelegate.Username, "submitter": numericPerson.Email} {
+		body = request(url.Values{"state": {"all"}, key: {value}})
+		require.Contains(t, body, "filtered patch", key)
+		require.NotContains(t, body, "numeric patch", key)
+	}
+}
+
 type patchEventBus struct {
 	events []db.Event
 }

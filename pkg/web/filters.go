@@ -41,12 +41,17 @@ func applyWebFilters(ctx context.Context, database bun.IDB, q *bun.SelectQuery, 
 		})
 	} else if state == "all" {
 		// no filter
-	} else if id, err := strconv.Atoi(state); err == nil {
-		q = q.Where("state_id = ?", id)
+	} else {
 		name := state
-		database.NewSelect().Model((*db.State)(nil)).Column("name").
-			Where("id = ?", id).
-			Scan(ctx, &name)
+		if id, err := strconv.Atoi(state); err == nil {
+			q = q.Where("state_id = ?", id)
+			database.NewSelect().Model((*db.State)(nil)).Column("name").
+				Where("id = ?", id).Scan(ctx, &name)
+		} else {
+			q = q.Where("state_id IN (SELECT id FROM state WHERE slug = ?)", state)
+			database.NewSelect().Model((*db.State)(nil)).Column("name").
+				Where("slug = ?", state).Scan(ctx, &name)
+		}
 		filters = append(filters, appliedFilter{
 			Label:     "State",
 			Value:     name,
@@ -78,7 +83,7 @@ func applyWebFilters(ctx context.Context, database bun.IDB, q *bun.SelectQuery, 
 		if id, err := strconv.Atoi(v); err == nil {
 			q = q.Where("submitter_id = ?", id)
 		} else {
-			q = q.Where("submitter_id IN (SELECT id FROM person WHERE name LIKE ?)", "%"+v+"%")
+			q = q.Where("submitter_id IN (SELECT id FROM person WHERE email = ? OR name LIKE ?)", v, "%"+v+"%")
 		}
 		filters = append(filters, appliedFilter{
 			Label:     "Submitter",
@@ -91,7 +96,7 @@ func applyWebFilters(ctx context.Context, database bun.IDB, q *bun.SelectQuery, 
 		if id, err := strconv.Atoi(v); err == nil {
 			q = q.Where("delegate_id = ?", id)
 		} else {
-			q = q.Where(`delegate_id IN (SELECT id FROM auth_user WHERE username LIKE ?)`, "%"+v+"%")
+			q = q.Where(`delegate_id IN (SELECT id FROM auth_user WHERE username = ?)`, v)
 		}
 		filters = append(filters, appliedFilter{
 			Label:     "Delegate",

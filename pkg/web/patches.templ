@@ -78,9 +78,9 @@ templ patchListPage(d patchListData) {
 					{{ currentState := getFilterValue(d.Filters, "State") }}
 					for _, s := range d.States {
 						if currentState == s.Name {
-							<option value={ intStr(int(s.ID)) } selected>{ s.Name }</option>
+							<option value={ s.Slug } selected>{ s.Name }</option>
 						} else {
-							<option value={ intStr(int(s.ID)) }>{ s.Name }</option>
+							<option value={ s.Slug }>{ s.Name }</option>
 						}
 					}
 				</select>
@@ -107,11 +107,10 @@ templ patchListPage(d patchListData) {
 					<option value="">Delegate...</option>
 					{{ currentDelegate := getFilterValue(d.Filters, "Delegate") }}
 					for _, u := range d.Delegates {
-						{{ idString := fmt.Sprintf("%d", u.ID) }}
-						if idString == currentDelegate {
-							<option value={ idString } selected>{ u.Username }</option>
+						if u.Username == currentDelegate {
+							<option value={ u.Username } selected>{ u.Username }</option>
 						} else {
-							<option value={ idString }>{ u.Username }</option>
+							<option value={ u.Username }>{ u.Username }</option>
 						}
 					}
 				</select>
@@ -286,14 +285,14 @@ templ patchRow(d *patchListData, p *db.Patch) {
 	<td class="col-date">{ p.Date.Format("2006-01-02") }</td>
 	<td class="col-submitter">
 		if p.Submitter != nil {
-			<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%d", d.Project.Linkname, p.SubmitterID)) }>
+			<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", d.Project.Linkname, url.QueryEscape(p.Submitter.Email))) }>
 				{ personName(p.Submitter) }
 			</a>
 		}
 	</td>
 	<td class="col-delegate">
 		if p.Delegate != nil {
-			<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?delegate=%d", d.Project.Linkname, *p.DelegateID)) }>
+			<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?delegate=%s", d.Project.Linkname, url.QueryEscape(p.Delegate.Username))) }>
 				{ p.Delegate.Username }
 			</a>
 		}

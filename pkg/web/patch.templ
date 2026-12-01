@@ -7,6 +7,7 @@ package web
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/getpatchwork/patchwork/pkg/db"
@@ -336,7 +337,7 @@ templ patchDetailPage(d patchDetailData) {
 }
 
 templ personDisplay(person *db.Person, proj *db.Project) {
-	<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%d", proj.Linkname, person.ID)) }>
+	<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", proj.Linkname, url.QueryEscape(person.Email))) }>
 		{ personName(person) }
 	</a>
 }

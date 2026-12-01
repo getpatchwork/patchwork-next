@@ -7,6 +7,7 @@ package web
 
 import (
 	"fmt"
+	"net/url"
 
 	"github.com/getpatchwork/patchwork/pkg/db"
 )
@@ -74,7 +75,7 @@ templ todoListPage(pc pageContext, project db.Project, patches []db.Patch) {
 								<td>{ p.Date.Format("2006-01-02") }</td>
 								<td>
 									if p.Submitter != nil {
-										<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%d", project.Linkname, p.SubmitterID)) }>
+										<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", project.Linkname, url.QueryEscape(p.Submitter.Email))) }>
 											{ personName(p.Submitter) }
 										</a>
 									}
