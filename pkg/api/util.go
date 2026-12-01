@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/emersion/go-message/mail"
@@ -253,17 +254,24 @@ func updateRelated(
 	return tx.Commit()
 }
 
-func buildLinkHeader(page int, perPage, total int64) string {
+func buildLinkHeader(ctx context.Context, page int, perPage, total int64) string {
 	lastPage := (total + perPage - 1) / perPage
 	if lastPage < 1 {
 		lastPage = 1
 	}
-	link := fmt.Sprintf("</?page=1>; rel=\"first\", </?page=%d>; rel=\"last\"", lastPage)
+	r := getRequest(ctx)
+	query := r.URL.Query()
+	query.Set("per_page", strconv.FormatInt(perPage, 10))
+	linkURL := func(p int64) string {
+		query.Set("page", strconv.FormatInt(p, 10))
+		return r.URL.Path + "?" + query.Encode()
+	}
+	link := fmt.Sprintf("<%s>; rel=\"first\", <%s>; rel=\"last\"", linkURL(1), linkURL(lastPage))
 	if page > 1 {
-		link += fmt.Sprintf(", </?page=%d>; rel=\"prev\"", page-1)
+		link += fmt.Sprintf(", <%s>; rel=\"prev\"", linkURL(int64(page-1)))
 	}
 	if int64(page) < lastPage {
-		link += fmt.Sprintf(", </?page=%d>; rel=\"next\"", page+1)
+		link += fmt.Sprintf(", <%s>; rel=\"next\"", linkURL(int64(page+1)))
 	}
 	return link
 }

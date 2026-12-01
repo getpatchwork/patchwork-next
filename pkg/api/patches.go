@@ -95,7 +95,7 @@ func (h *handler) ListPatches(
 	}
 
 	resp := &ListPatchesOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]PatchListResponse, len(patches)),
 	}
 	for i := range patches {

@@ -90,7 +90,7 @@ func (h *handler) ListWebhooks(
 	}
 
 	resp := &ListWebhooksOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]WebhookResponse, len(hooks)),
 	}
 	for i := range hooks {

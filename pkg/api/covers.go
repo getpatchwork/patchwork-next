@@ -77,7 +77,7 @@ func (h *handler) ListCovers(
 	}
 
 	resp := &ListCoversOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]CoverListResponse, len(covers)),
 	}
 	for i := range covers {

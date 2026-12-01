@@ -7,6 +7,7 @@ package api
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -58,6 +59,7 @@ func TestPagination(t *testing.T) {
 
 	link := resp.Header.Get("Link")
 	assert.NotEmpty(t, link, "missing Link header")
+	assert.Contains(t, link, "</api/1.4/patches/?page=2&per_page=2>; rel=\"next\"")
 
 	var patches []map[string]any
 	decodeJSON(t, resp, &patches)
@@ -72,6 +74,19 @@ func TestPagination(t *testing.T) {
 	resp = s.get(t, "/api/1.4/patches/?per_page=2&page=3")
 	decodeJSON(t, resp, &patches)
 	assert.Len(t, patches, 1)
+}
+
+func TestPaginationKeepsFilters(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	for i := range 3 {
+		s.insertPatch(t, projID, fmt.Sprintf("<filtered-%d@test>", i), "patch")
+	}
+	resp := s.get(t, "/api/1.4/patches?project=test-project&per_page=1&order=date")
+	defer resp.Body.Close()
+	link := resp.Header.Get("Link")
+	assert.Contains(t, link, "</api/1.4/patches?order=date&page=2&per_page=1&project=test-project>; rel=\"next\"")
+	assert.Equal(t, 3, strings.Count(link, "project=test-project"))
 }
 
 func TestReadWithoutAuth(t *testing.T) {

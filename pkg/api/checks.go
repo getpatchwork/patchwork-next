@@ -94,7 +94,7 @@ func (h *handler) ListChecks(
 	setCheckURLs(base, input.PatchID, checks)
 
 	resp := &ListChecksOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]CheckResponse, len(checks)),
 	}
 	for i := range checks {

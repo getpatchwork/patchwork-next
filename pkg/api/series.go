@@ -80,7 +80,7 @@ func (h *handler) ListSeries(
 	loadSeriesDetail(ctx, q, base, series)
 
 	resp := &ListSeriesOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]SeriesResponse, len(series)),
 	}
 	for i := range series {

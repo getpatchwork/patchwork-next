@@ -88,7 +88,7 @@ func (h *handler) ListPatchComments(
 	populateCommentURLs(base, input.ID, comments)
 
 	resp := &ListPatchCommentsOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]CommentResponse, len(comments)),
 	}
 	for i := range comments {
@@ -227,7 +227,7 @@ func (h *handler) ListCoverComments(
 	populateCoverCommentURLs(base, input.ID, comments)
 
 	resp := &ListCoverCommentsOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]CommentResponse, len(comments)),
 	}
 	for i := range comments {

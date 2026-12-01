@@ -83,7 +83,7 @@ func (h *handler) ListEvents(
 	}
 
 	resp := &ListEventsOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]EventResponse, len(events)),
 	}
 	for i := range events {

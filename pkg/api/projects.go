@@ -132,7 +132,7 @@ func (h *handler) ListProjects(
 	}
 
 	resp := &ListProjectsOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]ProjectResponse, len(projects)),
 	}
 	for i := range projects {

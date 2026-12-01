@@ -88,7 +88,7 @@ func (h *handler) ListUsers(
 	}
 
 	resp := &ListUsersOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]UserResponse, len(users)),
 	}
 	for i := range users {

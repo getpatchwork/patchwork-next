@@ -104,7 +104,7 @@ func (h *handler) ListBundles(
 	}
 
 	resp := &ListBundlesOutput{
-		Link: buildLinkHeader(input.Page, perPage, total),
+		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]BundleResponse, len(bundles)),
 	}
 	for i := range bundles {
