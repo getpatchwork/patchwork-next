@@ -18,6 +18,7 @@ import (
 	"github.com/getpatchwork/patchwork/pkg/db"
 	"github.com/getpatchwork/patchwork/pkg/events"
 	"github.com/getpatchwork/patchwork/pkg/log"
+	"github.com/getpatchwork/patchwork/pkg/mail"
 )
 
 func registerPatchRoutes(api huma.API, h *handler, prefix string, mw huma.Middlewares) {
@@ -397,6 +398,9 @@ func patchToListResponse(p *db.Patch, base string) PatchListResponse {
 	}
 	if p.Project != nil {
 		r.Project = projectToEmbedded(p.Project, base)
+		if archiveURL := listArchiveURL(p.Project, p.Msgid); archiveURL != "" {
+			r.ListArchiveURL = &archiveURL
+		}
 		if p.Project.WebURL != "" {
 			r.WebURL = strp(fmt.Sprintf("%s/patch/%s",
 				p.Project.WebURL, p.Msgid))
@@ -435,8 +439,11 @@ func patchToListResponse(p *db.Patch, base string) PatchListResponse {
 }
 
 func patchToDetailResponse(p *db.Patch, base string) PatchDetailResponse {
+	_, prefixes := mail.CleanSubject(p.Name, nil)
 	r := PatchDetailResponse{
 		PatchListResponse: patchToListResponse(p, base),
+		Headers:           parseHeadersMap(p.Headers),
+		Prefixes:          append([]string{}, prefixes...),
 	}
 	if p.Content != nil {
 		r.Content = *p.Content

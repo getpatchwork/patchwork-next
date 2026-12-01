@@ -38,6 +38,23 @@ func TestPatchDetail(t *testing.T) {
 	assertNested(t, p, "project", "id")
 }
 
+func TestPatchDetailHeadersPrefixesAndArchiveURL(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	s.exec(t, `UPDATE project SET list_archive_url_format = 'https://archive.example/{}' WHERE id = ?`, projID)
+	patchID := s.insertPatch(t, projID, "<detail@test>", "[v2,1/2] detail patch")
+	s.exec(t, `UPDATE patch SET headers = ? WHERE id = ?`,
+		"From: test@example.com\nSubject: [PATCH v2 1/2] detail patch\n", patchID)
+	p := getOne(t, s, fmt.Sprintf("/api/1.4/patches/%d", patchID))
+	assertNested(t, p, "headers", "Subject")
+	assert.Equal(t, []any{"v2", "1/2"}, p["prefixes"])
+	assert.Equal(t, "https://archive.example/detail@test", p["list_archive_url"])
+
+	items := getList(t, s, "/api/1.4/patches")
+	require.Len(t, items, 1)
+	assert.Equal(t, p["list_archive_url"], items[0]["list_archive_url"])
+}
+
 func TestPatchDetailInvalid(t *testing.T) {
 	s := newTestServer(t)
 	resp := s.get(t, "/api/1.4/patches/invalid")
