@@ -22,6 +22,10 @@ type PatchCmd struct {
 	Delete PatchDeleteCmd `cmd:"" help:"Delete a patch."`
 }
 
+type SeriesCmd struct {
+	Delete SeriesDeleteCmd `cmd:"" help:"Delete a series."`
+}
+
 type PatchCommentCmd struct {
 	Delete PatchCommentDeleteCmd `cmd:"" help:"Delete a patch comment."`
 }
@@ -37,6 +41,15 @@ type PatchDeleteCmd struct {
 
 func (c *PatchDeleteCmd) Run(ctx context.Context) error {
 	return deleteSubmission(ctx, &db.Patch{}, c.ID, "patch", c.Force)
+}
+
+type SeriesDeleteCmd struct {
+	Force bool `short:"f" help:"Skip confirmation."`
+	ID    int  `arg:"" help:"Series ID to delete."`
+}
+
+func (c *SeriesDeleteCmd) Run(ctx context.Context) error {
+	return deleteSubmission(ctx, &db.Series{}, c.ID, "series", c.Force)
 }
 
 type PatchCommentDeleteCmd struct {
