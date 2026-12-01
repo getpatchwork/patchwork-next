@@ -68,6 +68,24 @@ For large databases, prefer using the native database client (`psql`, `mysql`,
 `sqlite3`) which streams the input instead of loading it entirely in memory.
 
 
+CSRF Signing Key
+----------------
+
+``pw admin csrf regenerate``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. program:: pw admin csrf regenerate
+
+Generate a new CSRF signing key in the database. This invalidates open forms.
+Restart all :program:`pw http` instances after running the command: each
+instance keeps the signing key in memory until restart. Restart them together
+to avoid serving forms signed with different keys.
+
+.. option:: -f, --force
+
+   Skip the confirmation prompt.
+
+
 User Management
 ---------------
 

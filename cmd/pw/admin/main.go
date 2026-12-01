@@ -13,5 +13,6 @@ type CLI struct {
 	Maintainer   MaintainerCmd   `cmd:"" help:"Manage project maintainers."`
 	DelegateRule DelegateRuleCmd `cmd:"" help:"Manage delegation rules."`
 	Webhook      WebhookCmd      `cmd:"" help:"Manage webhooks."`
+	Csrf         CSRFCmd         `cmd:"" help:"Manage the CSRF signing key."`
 	Gc           GcCmd           `cmd:"" help:"Garbage collect stale data."`
 }

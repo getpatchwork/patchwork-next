@@ -30,6 +30,21 @@ if pw db export >"$WORKDIR/export.out" 2>&1; then
 fi
 assert_contains "$(cat "$WORKDIR/export.out")" "Django" "db export error"
 
+section "csrf"
+pw admin csrf regenerate -f
+first_key=$(sqlite3 -init /dev/null "$DB" 'SELECT hex(key) FROM csrf_secret WHERE id = 1;')
+assert_eq 64 "${#first_key}" "CSRF key length"
+out=$(printf 'n\n' | pw admin csrf regenerate)
+assert_contains "$out" "Aborted." "CSRF rotation cancellation"
+assert_eq "$first_key" "$(sqlite3 -init /dev/null "$DB" 'SELECT hex(key) FROM csrf_secret WHERE id = 1;')" "CSRF key unchanged"
+printf 'Y\n' | pw admin csrf regenerate
+second_key=$(sqlite3 -init /dev/null "$DB" 'SELECT hex(key) FROM csrf_secret WHERE id = 1;')
+if [ "$first_key" = "$second_key" ]; then
+	fail "CSRF key was not regenerated"
+fi
+assert_eq 1 "$(db_count csrf_secret)" "CSRF key rows"
+pw admin csrf regenerate -f
+
 section "projects"
 pw admin project create -n "Smoke" -l smoke -i "$LISTID" -e list@example.com --subject-match '\[PATCH'
 pw admin project create -n "Other" -l other -i other.lists.example.com -e other@example.com
