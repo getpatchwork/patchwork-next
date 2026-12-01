@@ -119,3 +119,53 @@ pw admin webhook delete -f "$tw_id"
 
 section "gc"
 pw admin gc
+
+section "submission deletion"
+sqlite3 -init /dev/null "$DB" <<'SQL'
+.bail on
+INSERT INTO person (email, name) VALUES ('cleanup@example.com', 'Cleanup');
+INSERT INTO cover (msgid, date, headers, submitter_id, project_id, name)
+VALUES ('<cleanup-cover@test>', datetime('now'), '', (SELECT id FROM person WHERE email = 'cleanup@example.com'),
+        (SELECT id FROM project WHERE linkname = 'smoke'), 'Cleanup cover');
+INSERT INTO series (project_id, cover_letter_id, date, submitter_id, version, total)
+VALUES ((SELECT id FROM project WHERE linkname = 'smoke'),
+        (SELECT id FROM cover WHERE msgid = '<cleanup-cover@test>'), datetime('now'),
+        (SELECT id FROM person WHERE email = 'cleanup@example.com'), 1, 1);
+INSERT INTO patch (msgid, date, headers, submitter_id, project_id, name, series_id, archived)
+VALUES ('<cleanup-patch@test>', datetime('now'), '',
+        (SELECT id FROM person WHERE email = 'cleanup@example.com'),
+        (SELECT id FROM project WHERE linkname = 'smoke'), 'Cleanup patch',
+        (SELECT max(id) FROM series), false);
+INSERT INTO patch_comment (msgid, date, headers, submitter_id, patch_id)
+VALUES ('<cleanup-pc@test>', datetime('now'), '',
+        (SELECT id FROM person WHERE email = 'cleanup@example.com'),
+        (SELECT id FROM patch WHERE msgid = '<cleanup-patch@test>'));
+INSERT INTO patch_comment (msgid, date, headers, submitter_id, patch_id)
+VALUES ('<cleanup-cascade@test>', datetime('now'), '',
+        (SELECT id FROM person WHERE email = 'cleanup@example.com'),
+        (SELECT id FROM patch WHERE msgid = '<cleanup-patch@test>'));
+INSERT INTO cover_comment (msgid, date, headers, submitter_id, cover_id)
+VALUES ('<cleanup-cc@test>', datetime('now'), '',
+        (SELECT id FROM person WHERE email = 'cleanup@example.com'),
+        (SELECT id FROM cover WHERE msgid = '<cleanup-cover@test>'));
+SQL
+person_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM person WHERE email = 'cleanup@example.com';")
+cover_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM cover WHERE msgid = '<cleanup-cover@test>';")
+series_id=$(sqlite3 -init /dev/null "$DB" "SELECT max(id) FROM series;")
+patch_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM patch WHERE msgid = '<cleanup-patch@test>';")
+pc_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM patch_comment WHERE msgid = '<cleanup-pc@test>';")
+cc_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM cover_comment WHERE msgid = '<cleanup-cc@test>';")
+sqlite3 -init /dev/null "$DB" <<'SQL'
+.bail on
+INSERT INTO patch (msgid, date, headers, submitter_id, project_id, name, archived)
+SELECT '<cleanup-extra@test>', date, headers, submitter_id, project_id, 'Extra patch', archived
+FROM patch WHERE msgid = '<cleanup-patch@test>';
+INSERT INTO patch_comment (msgid, date, headers, submitter_id, patch_id)
+SELECT '<cleanup-extra-comment@test>', date, headers, submitter_id,
+       (SELECT id FROM patch WHERE msgid = '<cleanup-extra@test>')
+FROM patch_comment WHERE msgid = '<cleanup-pc@test>';
+SQL
+extra_patch_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM patch WHERE msgid = '<cleanup-extra@test>';")
+assert_contains "$(printf 'n\n' | pw admin patch delete "$extra_patch_id")" "Aborted." "patch deletion cancellation"
+pw admin patch delete -f "$extra_patch_id"
+assert_eq 0 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM patch_comment WHERE msgid = '<cleanup-extra-comment@test>';")" "patch deletion cascades to comments"
