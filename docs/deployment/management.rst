@@ -32,7 +32,7 @@ tables. On an existing one, it applies pending migrations.
 
 
 ``pw db status``
-~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~
 
 .. program:: pw db status
 
