@@ -115,6 +115,56 @@ Create a new user. Prompts for a password interactively.
 
    Grant admin privileges.
 
+``pw admin user update <username> ...``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. program:: pw admin user update
+
+Update a user's username (``--new-username``), email, first and last names,
+admin and active status, and display/email preferences. Pass ``--no-admin``,
+``--no-active``, ``--no-send-email``, or ``--no-show-ids`` to turn off a flag.
+Use ``pw admin user passwd`` to change the password.
+
+.. option:: <username>
+
+   Current username.
+
+.. option:: --new-username <username>
+
+   Change the username.
+
+.. option:: --email <email>
+
+   Change the email address.
+
+.. option:: --first-name <name>
+
+   Change the first name.
+
+.. option:: --last-name <name>
+
+   Change the last name.
+
+.. option:: --admin, --no-admin
+
+   Grant or revoke admin privileges.
+
+.. option:: --active, --no-active
+
+   Allow or disable login.
+
+.. option:: --send-email, --no-send-email
+
+   Enable or disable notification emails.
+
+.. option:: --show-ids, --no-show-ids
+
+   Show or hide IDs in lists.
+
+.. option:: --items-per-page <number>
+
+   Set a positive number of items per page.
+
 ``pw admin user delete <username>``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

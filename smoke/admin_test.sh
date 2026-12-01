@@ -77,6 +77,16 @@ out=$(pw admin user list)
 assert_contains "$out" "admin" "user list"
 assert_contains "$out" "maint" "user list"
 pw admin user passwd dev < <(set_password)
+pw admin user update dev --new-username developer --email developer@example.com \
+	--first-name Developer --last-name Test --admin --no-active --send-email \
+	--items-per-page 25 --show-ids
+assert_eq 'developer@example.com|Developer|Test|1|0|1|25|1' \
+	"$(sqlite3 -init /dev/null "$DB" "SELECT email, first_name, last_name, is_admin, is_active, send_email, items_per_page, show_ids FROM auth_user WHERE username = 'developer';")" \
+	"user update fields"
+pw admin user update developer --new-username dev --no-admin --active --no-send-email --no-show-ids
+assert_eq '0|1|0|0' \
+	"$(sqlite3 -init /dev/null "$DB" "SELECT is_admin, is_active, send_email, show_ids FROM auth_user WHERE username = 'dev';")" \
+	"user update resets flags"
 pw admin user create -u throwaway -e throwaway@example.com < <(set_password)
 pw admin user delete -f throwaway
 
