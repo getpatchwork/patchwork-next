@@ -22,7 +22,68 @@ import (
 type DelegateRuleCmd struct {
 	List   DelegateRuleListCmd   `cmd:"" help:"List delegation rules for a project."`
 	Create DelegateRuleCreateCmd `cmd:"" help:"Create a delegation rule."`
+	Update DelegateRuleUpdateCmd `cmd:"" help:"Update a delegation rule."`
 	Delete DelegateRuleDeleteCmd `cmd:"" help:"Delete a delegation rule."`
+}
+
+type DelegateRuleUpdateCmd struct {
+	ID       int     `arg:"" help:"Rule ID to update."`
+	Project  string  `help:"Project linkname."`
+	User     string  `help:"Delegate username."`
+	Path     *string `help:"File path pattern."`
+	Priority *int    `help:"Rule priority (lower = higher priority)."`
+}
+
+func (c *DelegateRuleUpdateCmd) Run(ctx context.Context) error {
+	queries, err := pw.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer queries.Rollback()
+	var rule db.DelegationRule
+	if err := queries.Select(&rule).Where("id = ?", c.ID).Scan(ctx); err != nil {
+		return fmt.Errorf("delegation rule %d not found", c.ID)
+	}
+	q := queries.Update(&rule).WherePK()
+	updated := false
+	if c.Project != "" {
+		project, err := queries.GetProjectByLinkname(c.Project)
+		if err != nil {
+			return fmt.Errorf("project %q not found", c.Project)
+		}
+		q = q.Set("project_id = ?", project.ID)
+		updated = true
+	}
+	if c.User != "" {
+		user, err := queries.GetUserByUsername(c.User)
+		if err != nil {
+			return fmt.Errorf("user %q not found", c.User)
+		}
+		q = q.Set("user_id = ?", user.ID)
+		updated = true
+	}
+	if c.Path != nil {
+		if *c.Path == "" {
+			return fmt.Errorf("rule path cannot be empty")
+		}
+		q = q.Set("path = ?", *c.Path)
+		updated = true
+	}
+	if c.Priority != nil {
+		q = q.Set("priority = ?", *c.Priority)
+		updated = true
+	}
+	if !updated {
+		return fmt.Errorf("no fields to update")
+	}
+	if _, err := q.Exec(ctx); err != nil {
+		return err
+	}
+	if err := queries.Commit(); err != nil {
+		return err
+	}
+	fmt.Printf("Updated delegation rule %d\n", c.ID)
+	return nil
 }
 
 type DelegateRuleListCmd struct {

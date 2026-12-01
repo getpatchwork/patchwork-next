@@ -588,6 +588,33 @@ Create a delegation rule.
 
    Rule priority; lower values are higher priority (default: 0).
 
+``pw admin delegate-rule update <id> ...``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. program:: pw admin delegate-rule update
+
+Update a rule's project, delegate, path, or priority.
+
+.. option:: <id>
+
+   Rule ID.
+
+.. option:: --project <linkname>
+
+   Move the rule to another project.
+
+.. option:: --user <username>
+
+   Change the delegate.
+
+.. option:: --path <pattern>
+
+   Change the file path pattern.
+
+.. option:: --priority <number>
+
+   Change the rule priority. Zero is valid.
+
 ``pw admin delegate-rule delete <id>``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

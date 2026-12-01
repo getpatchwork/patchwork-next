@@ -130,6 +130,10 @@ section "delegate rules"
 out=$(pw admin delegate-rule create --project smoke --user maint --path 'drivers/*' --priority 5)
 rule_id=$(last_id "$out")
 assert_contains "$(pw admin delegate-rule list smoke)" "drivers/*" "delegate-rule list"
+pw admin delegate-rule update "$rule_id" --project other --user dev --path 'net/*' --priority 0
+assert_eq 'net/*|0' \
+	"$(sqlite3 -init /dev/null "$DB" "SELECT path, priority FROM delegation_rule WHERE id = $rule_id AND project_id = (SELECT id FROM project WHERE linkname = 'other') AND user_id = (SELECT id FROM auth_user WHERE username = 'dev');")" \
+	"delegate rule update fields"
 pw admin delegate-rule delete -f "$rule_id"
 
 section "webhooks"
