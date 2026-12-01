@@ -83,9 +83,24 @@ func (h *handler) ListPatches(
 	offset, perPage := input.offsetPage(h.cfg)
 
 	var patches []db.Patch
+	order := "patch.id DESC"
+	switch input.Order {
+	case "date":
+		order = "patch.date ASC, patch.id ASC"
+	case "-date":
+		order = "patch.date DESC, patch.id DESC"
+	case "id":
+		order = "patch.id ASC"
+	case "-id":
+		order = "patch.id DESC"
+	case "name":
+		order = "patch.name ASC, patch.id ASC"
+	case "-name":
+		order = "patch.name DESC, patch.id DESC"
+	}
 	if err := sq.Model(&patches).
 		Relation("Submitter").Relation("Project").Relation("State").Relation("Delegate").
-		OrderExpr("patch.id DESC").Offset(offset).Limit(perPage).Scan(ctx); err != nil {
+		OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx); err != nil {
 		log.Errorf("list patches: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
 	}

@@ -322,3 +322,18 @@ func TestPatchWebURL(t *testing.T) {
 	webURL, _ := p["web_url"].(string)
 	assert.NotEmpty(t, webURL, "web_url should not be empty")
 }
+
+func TestPatchOrderDate(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	newer := s.insertPatch(t, projID, "<newer@test>", "newer")
+	older := s.insertPatch(t, projID, "<older@test>", "older")
+	s.exec(t, `UPDATE patch SET date = '2020-01-01' WHERE id = ?`, older)
+
+	items := getList(t, s, "/api/1.4/patches?order=date")
+	require.Len(t, items, 2)
+	assert.Equal(t, float64(older), items[0]["id"])
+	items = getList(t, s, "/api/1.4/patches?order=-date")
+	require.Len(t, items, 2)
+	assert.Equal(t, float64(newer), items[0]["id"])
+}
