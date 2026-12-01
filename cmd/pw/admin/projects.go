@@ -61,8 +61,14 @@ func (c *ProjectShowCmd) Run(ctx context.Context) error {
 	printField("SCM URL", project.ScmURL)
 	printField("Web SCM URL", project.WebScmURL)
 	printField("List archive URL", project.ListArchiveURL)
+	printField("List archive URL format", project.ListArchiveURLFormat)
 	printField("Subject match", project.SubjectMatch)
 	printField("Commit URL format", project.CommitURLFormat)
+	printField("Nav HTML", project.NavHTML)
+	fmt.Printf("%-20s %t\n", "Send notifications:", project.SendNotifications)
+	fmt.Printf("%-20s %t\n", "Use tags:", project.UseTags)
+	fmt.Printf("%-20s %t\n", "Show dependencies:", project.ShowDependencies)
+	fmt.Printf("%-20s %t\n", "Auto supersede:", project.AutoSupersede)
 
 	return nil
 }
@@ -115,16 +121,23 @@ func (c *ProjectCreateCmd) Run(ctx context.Context) error {
 }
 
 type ProjectUpdateCmd struct {
-	Linkname       string `arg:"" help:"Project linkname."`
-	Name           string `short:"n" help:"Display name."`
-	ListID         string `name:"list-id" help:"Mailing list ID."`
-	ListEmail      string `name:"list-email" help:"Mailing list email."`
-	WebURL         string `name:"web-url" help:"Project website URL."`
-	ScmURL         string `name:"scm-url" help:"Source code management URL."`
-	WebScmURL      string `name:"webscm-url" help:"Web SCM URL."`
-	ListArchiveURL string `name:"list-archive-url" help:"List archive URL."`
-	SubjectMatch   string `name:"subject-match" help:"Subject filter regex."`
-	CommitURL      string `name:"commit-url-format" help:"Commit URL format string."`
+	Linkname             string  `arg:"" help:"Project linkname."`
+	NewLinkname          string  `name:"new-linkname" help:"New project linkname."`
+	Name                 string  `short:"n" help:"Display name."`
+	ListID               string  `name:"list-id" help:"Mailing list ID."`
+	ListEmail            string  `name:"list-email" help:"Mailing list email."`
+	WebURL               *string `name:"web-url" help:"Project website URL."`
+	ScmURL               *string `name:"scm-url" help:"Source code management URL."`
+	WebScmURL            *string `name:"webscm-url" help:"Web SCM URL."`
+	ListArchiveURL       *string `name:"list-archive-url" help:"List archive URL."`
+	ListArchiveURLFormat *string `name:"list-archive-url-format" help:"List archive URL format string."`
+	SubjectMatch         *string `name:"subject-match" help:"Subject filter regex."`
+	CommitURL            *string `name:"commit-url-format" help:"Commit URL format string."`
+	NavHTML              *string `name:"nav-html" help:"Navigation HTML."`
+	SendNotifications    *bool   `name:"send-notifications" negatable:"" help:"Send patch state email notifications."`
+	UseTags              *bool   `name:"use-tags" negatable:"" help:"Display patch tags."`
+	ShowDependencies     *bool   `name:"show-dependencies" negatable:"" help:"Display series dependencies."`
+	AutoSupersede        *bool   `name:"auto-supersede" negatable:"" help:"Automatically supersede earlier patches."`
 }
 
 func (c *ProjectUpdateCmd) Run(ctx context.Context) error {
@@ -141,6 +154,10 @@ func (c *ProjectUpdateCmd) Run(ctx context.Context) error {
 
 	q := queries.Update(project).WherePK()
 	updated := false
+	if c.NewLinkname != "" {
+		q = q.Set("linkname = ?", c.NewLinkname)
+		updated = true
+	}
 	if c.Name != "" {
 		q = q.Set("name = ?", c.Name)
 		updated = true
@@ -153,28 +170,52 @@ func (c *ProjectUpdateCmd) Run(ctx context.Context) error {
 		q = q.Set("listemail = ?", c.ListEmail)
 		updated = true
 	}
-	if c.WebURL != "" {
-		q = q.Set("web_url = ?", c.WebURL)
+	if c.WebURL != nil {
+		q = q.Set("web_url = ?", *c.WebURL)
 		updated = true
 	}
-	if c.ScmURL != "" {
-		q = q.Set("scm_url = ?", c.ScmURL)
+	if c.ScmURL != nil {
+		q = q.Set("scm_url = ?", *c.ScmURL)
 		updated = true
 	}
-	if c.WebScmURL != "" {
-		q = q.Set("webscm_url = ?", c.WebScmURL)
+	if c.WebScmURL != nil {
+		q = q.Set("webscm_url = ?", *c.WebScmURL)
 		updated = true
 	}
-	if c.ListArchiveURL != "" {
-		q = q.Set("list_archive_url = ?", c.ListArchiveURL)
+	if c.ListArchiveURL != nil {
+		q = q.Set("list_archive_url = ?", *c.ListArchiveURL)
 		updated = true
 	}
-	if c.SubjectMatch != "" {
-		q = q.Set("subject_match = ?", c.SubjectMatch)
+	if c.ListArchiveURLFormat != nil {
+		q = q.Set("list_archive_url_format = ?", *c.ListArchiveURLFormat)
 		updated = true
 	}
-	if c.CommitURL != "" {
-		q = q.Set("commit_url_format = ?", c.CommitURL)
+	if c.SubjectMatch != nil {
+		q = q.Set("subject_match = ?", *c.SubjectMatch)
+		updated = true
+	}
+	if c.CommitURL != nil {
+		q = q.Set("commit_url_format = ?", *c.CommitURL)
+		updated = true
+	}
+	if c.NavHTML != nil {
+		q = q.Set("nav_html = ?", *c.NavHTML)
+		updated = true
+	}
+	if c.SendNotifications != nil {
+		q = q.Set("send_notifications = ?", *c.SendNotifications)
+		updated = true
+	}
+	if c.UseTags != nil {
+		q = q.Set("use_tags = ?", *c.UseTags)
+		updated = true
+	}
+	if c.ShowDependencies != nil {
+		q = q.Set("show_dependencies = ?", *c.ShowDependencies)
+		updated = true
+	}
+	if c.AutoSupersede != nil {
+		q = q.Set("auto_supersede = ?", *c.AutoSupersede)
 		updated = true
 	}
 

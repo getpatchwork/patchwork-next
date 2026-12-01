@@ -217,6 +217,9 @@ Create a new project.
 
 Update an existing project's fields.
 
+Boolean options can be disabled with their ``--no-`` forms. Optional text
+fields can be cleared by passing an empty string.
+
 .. option:: <linkname>
 
    Project linkname.
@@ -224,6 +227,10 @@ Update an existing project's fields.
 .. option:: -n, --name <name>
 
    Display name.
+
+.. option:: --new-linkname <linkname>
+
+   New project linkname.
 
 .. option:: --list-id <id>
 
@@ -249,6 +256,10 @@ Update an existing project's fields.
 
    List archive URL.
 
+.. option:: --list-archive-url-format <format>
+
+   List archive URL format string.
+
 .. option:: --subject-match <regex>
 
    Subject filter regex.
@@ -256,6 +267,26 @@ Update an existing project's fields.
 .. option:: --commit-url-format <format>
 
    Commit URL format string.
+
+.. option:: --nav-html <html>
+
+   Navigation HTML.
+
+.. option:: --send-notifications, --no-send-notifications
+
+   Enable or disable patch state email notifications.
+
+.. option:: --use-tags, --no-use-tags
+
+   Enable or disable patch tags.
+
+.. option:: --show-dependencies, --no-show-dependencies
+
+   Enable or disable series dependencies.
+
+.. option:: --auto-supersede, --no-auto-supersede
+
+   Enable or disable automatic superseding of older patches.
 
 ``pw admin project delete <linkname>``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

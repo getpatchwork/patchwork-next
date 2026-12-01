@@ -53,6 +53,19 @@ assert_contains "$out" "smoke" "project list"
 assert_contains "$out" "other" "project list"
 pw admin project show smoke >/dev/null
 pw admin project update smoke --web-url https://smoke.example.com
+pw admin project update smoke --send-notifications --use-tags --show-dependencies \
+	--auto-supersede --list-archive-url-format 'https://archive.example/%s' --nav-html '<b>Smoke</b>'
+assert_eq '1|1|1|1|https://archive.example/%s|<b>Smoke</b>' \
+	"$(sqlite3 -init /dev/null "$DB" 'SELECT send_notifications, use_tags, show_dependencies, auto_supersede, list_archive_url_format, nav_html FROM project WHERE linkname = '\''smoke'\'';')" \
+	"project update flags"
+pw admin project update smoke --no-send-notifications --no-use-tags \
+	--no-show-dependencies --no-auto-supersede --web-url ''
+assert_eq '0|0|0|0|' \
+	"$(sqlite3 -init /dev/null "$DB" 'SELECT send_notifications, use_tags, show_dependencies, auto_supersede, web_url FROM project WHERE linkname = '\''smoke'\'';')" \
+	"project update resets flags"
+pw admin project update other --new-linkname renamed
+assert_eq 1 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM project WHERE linkname = 'renamed';")" "project rename"
+pw admin project update renamed --new-linkname other
 pw admin project create -n "Throwaway" -l throwaway -i tw.lists.example.com -e tw@example.com
 pw admin project delete -f throwaway
 
