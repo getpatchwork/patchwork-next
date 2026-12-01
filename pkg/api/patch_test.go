@@ -278,6 +278,38 @@ func TestPatchUpdateNonMaintainer(t *testing.T) {
 	assert.Equal(t, 403, resp.StatusCode)
 }
 
+func TestPatchUpdateSubmitter(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<submitter@test>", "p")
+	userID := s.insertUser(t, "submitter", "submitter@test")
+	s.exec(t, `UPDATE person SET user_id = ? WHERE email = 'test@example.com'`, userID)
+	token := s.insertToken(t, userID)
+
+	resp := s.authRequest(t, "PATCH", fmt.Sprintf("/api/1.4/patches/%d", patchID), token,
+		map[string]string{"state": "Accepted"})
+	require.Equal(t, 200, resp.StatusCode)
+	var result map[string]any
+	decodeJSON(t, resp, &result)
+	assert.Equal(t, "Accepted", result["state"])
+}
+
+func TestPatchUpdateDelegate(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<delegate@test>", "p")
+	userID := s.insertUser(t, "delegate", "delegate@test")
+	s.exec(t, `UPDATE patch SET delegate_id = ? WHERE id = ?`, userID, patchID)
+	token := s.insertToken(t, userID)
+
+	resp := s.authRequest(t, "PATCH", fmt.Sprintf("/api/1.4/patches/%d", patchID), token,
+		map[string]string{"state": "Accepted"})
+	require.Equal(t, 200, resp.StatusCode)
+	var result map[string]any
+	decodeJSON(t, resp, &result)
+	assert.Equal(t, "Accepted", result["state"])
+}
+
 func TestPatchUpdateState(t *testing.T) {
 	s := newTestServer(t)
 	projID := s.insertProject(t)

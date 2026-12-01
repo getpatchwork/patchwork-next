@@ -150,7 +150,7 @@ func (h *handler) UpdatePatch(
 		return nil, huma.Error404NotFound("Not found.")
 	}
 
-	if !q.IsMaintainer(user, patch.ProjectID) {
+	if !q.CanEditPatch(user, &patch) {
 		return nil, ForbiddenErr
 	}
 

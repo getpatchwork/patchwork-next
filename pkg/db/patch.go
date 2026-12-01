@@ -7,6 +7,21 @@ package db
 
 import "github.com/uptrace/bun"
 
+func (q *Queries) CanEditPatch(user *User, patch *Patch) bool {
+	if user == nil {
+		return false
+	}
+	if q.IsMaintainer(user, patch.ProjectID) ||
+		patch.DelegateID != nil && *patch.DelegateID == user.ID {
+		return true
+	}
+	n, err := q.Select((*Person)(nil)).
+		Where("id = ?", patch.SubmitterID).
+		Where("user_id = ?", user.ID).
+		Count(q.Ctx)
+	return err == nil && n > 0
+}
+
 func (q *Queries) GetPatchByID(id int) (*Patch, error) {
 	var p Patch
 	err := q.Select(&p).

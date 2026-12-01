@@ -171,23 +171,6 @@ func (h *webHandler) PatchList(w http.ResponseWriter, r *http.Request) {
 	patchListPage(data).Render(ctx, w)
 }
 
-// canEditPatch reports whether user may modify the given patch. Project
-// maintainers may edit any patch; submitters may edit their own, i.e.
-// patches whose submitter person is linked to their account.
-func (h *webHandler) canEditPatch(q *db.Queries, user *db.User, patch *db.Patch) bool {
-	if user == nil {
-		return false
-	}
-	if q.IsMaintainer(user, patch.ProjectID) {
-		return true
-	}
-	n, _ := q.Select((*db.Person)(nil)).
-		Where("id = ?", patch.SubmitterID).
-		Where("user_id = ?", user.ID).
-		Count(q.Ctx)
-	return n > 0
-}
-
 func (h *webHandler) PatchListAction(w http.ResponseWriter, r *http.Request) {
 	if !requireLogin(w, r) {
 		return
@@ -223,11 +206,11 @@ func (h *webHandler) PatchListAction(w http.ResponseWriter, r *http.Request) {
 			Where("id IN ?", bun.Tuple(patchIDs)).
 			Where("project_id = ?", project.ID)
 		// Maintainers may update any patch in the project; other users
-		// may only update patches they submitted.
+		// may only update patches they submitted or were delegated.
 		if !q.IsMaintainer(user, project.ID) {
 			uq = uq.Where(
-				"submitter_id IN (SELECT id FROM person WHERE user_id = ?)",
-				user.ID)
+				"(submitter_id IN (SELECT id FROM person WHERE user_id = ?) OR delegate_id = ?)",
+				user.ID, user.ID)
 		}
 		changed := false
 		if stateID, _ := strconv.ParseInt(r.FormValue("change_state"), 10, 32); stateID > 0 {
@@ -415,7 +398,7 @@ func (h *webHandler) PatchDetailPage(w http.ResponseWriter, r *http.Request) {
 	var states []db.State
 	var delegates []db.User
 	canEdit := false
-	if h.canEditPatch(q, getWebUser(r), &patch) {
+	if q.CanEditPatch(getWebUser(r), &patch) {
 		states, err = q.ListStates()
 		if err != nil {
 			serverErrorPage(w, "list states", err)
@@ -520,7 +503,7 @@ func (h *webHandler) PatchUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.canEditPatch(q, getWebUser(r), &patch) {
+	if !q.CanEditPatch(getWebUser(r), &patch) {
 		forbiddenPage(w)
 		return
 	}
@@ -599,7 +582,7 @@ func (h *webHandler) CommentAddressed(w http.ResponseWriter, r *http.Request) {
 		notFoundPage(w)
 		return
 	}
-	if !h.canEditPatch(q, getWebUser(r), patch) {
+	if !q.CanEditPatch(getWebUser(r), patch) {
 		forbiddenPage(w)
 		return
 	}
