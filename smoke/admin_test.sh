@@ -169,3 +169,4 @@ extra_patch_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM patch WHERE msgid
 assert_contains "$(printf 'n\n' | pw admin patch delete "$extra_patch_id")" "Aborted." "patch deletion cancellation"
 pw admin patch delete -f "$extra_patch_id"
 assert_eq 0 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM patch_comment WHERE msgid = '<cleanup-extra-comment@test>';")" "patch deletion cascades to comments"
+pw admin patch-comment delete -f "$pc_id"
