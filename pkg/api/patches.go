@@ -151,7 +151,7 @@ func (h *handler) UpdatePatch(
 	if body.State != nil {
 		var state db.State
 		err := q.Select(&state).
-			Where("LOWER(name) = LOWER(?)", *body.State).
+			Where("LOWER(slug) = LOWER(?) OR LOWER(name) = LOWER(?)", *body.State, *body.State).
 			Scan(ctx)
 		if err != nil {
 			return nil, huma.Error400BadRequest("Invalid state.")
@@ -332,7 +332,7 @@ func applyPatchFilters(q *bun.SelectQuery, input *ListPatchesInput) *bun.SelectQ
 		if id, err := strconv.Atoi(input.State); err == nil {
 			q = q.Where("patch.state_id = ?", id)
 		} else {
-			q = q.Where("patch.state_id IN (SELECT id FROM state WHERE LOWER(name) = LOWER(?))", input.State)
+			q = q.Where("patch.state_id IN (SELECT id FROM state WHERE LOWER(slug) = LOWER(?) OR LOWER(name) = LOWER(?))", input.State, input.State)
 		}
 	}
 	if input.Archived != "" {

@@ -91,6 +91,16 @@ func TestPatchFilterState(t *testing.T) {
 	assert.Len(t, items, 0)
 }
 
+func TestPatchFilterStateSlug(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<slug@test>", "p")
+	s.exec(t, `UPDATE patch SET state_id = (SELECT id FROM state WHERE slug = 'under-review') WHERE id = ?`, patchID)
+	items := getList(t, s, "/api/1.4/patches?state=under-review")
+	require.Len(t, items, 1)
+	assert.Equal(t, float64(patchID), items[0]["id"])
+}
+
 func TestPatchFilterSubmitter(t *testing.T) {
 	s := newTestServer(t)
 	projID := s.insertProject(t)
@@ -284,6 +294,22 @@ func TestPatchUpdateState(t *testing.T) {
 	var result map[string]any
 	decodeJSON(t, resp, &result)
 	assert.Equal(t, "RFC", result["state"])
+}
+
+func TestPatchUpdateStateSlug(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<state-slug@test>", "p")
+	userID := s.insertUser(t, "maint", "m@test")
+	token := s.insertToken(t, userID)
+	s.makeMaintainer(t, userID, projID)
+
+	resp := s.authRequest(t, "PATCH", fmt.Sprintf("/api/1.4/patches/%d", patchID), token,
+		map[string]string{"state": "under-review"})
+	require.Equal(t, 200, resp.StatusCode)
+	var result map[string]any
+	decodeJSON(t, resp, &result)
+	assert.Equal(t, "Under Review", result["state"])
 }
 
 func TestPatchWebURL(t *testing.T) {
