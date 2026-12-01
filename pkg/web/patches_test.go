@@ -65,8 +65,11 @@ func TestPatchListActionDelegate(t *testing.T) {
 		"change_archive": {"true"},
 	}
 	r := httptest.NewRequest(http.MethodPost, "/project/test/list/action", nil)
+	csrfCookie := &http.Cookie{Name: "csrftoken", Value: strings.Repeat("a", 64)}
+	r.AddCookie(csrfCookie)
 	form.Set("csrftoken", h.csrfToken(r))
 	r = httptest.NewRequest(http.MethodPost, "/project/test/list/action", strings.NewReader(form.Encode()))
+	r.AddCookie(csrfCookie)
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, r)

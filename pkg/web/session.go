@@ -8,6 +8,7 @@ package web
 import (
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
@@ -19,7 +20,10 @@ import (
 
 type contextKey int
 
-const webUserKey contextKey = iota
+const (
+	webUserKey contextKey = iota
+	csrfCookieKey
+)
 
 // dummyPasswordHash is compared against when the submitted username has
 // no account, so the login handler spends roughly the same time as it
@@ -60,7 +64,27 @@ func safeRedirectPath(next string) string {
 
 func (h *webHandler) sessionMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie("sessionid")
+		cookie, err := r.Cookie("csrftoken")
+		seed := ""
+		if err == nil && len(cookie.Value) == 64 {
+			if _, err := hex.DecodeString(cookie.Value); err == nil {
+				seed = cookie.Value
+			}
+		}
+		if seed == "" {
+			bytes := make([]byte, 32)
+			if _, err := rand.Read(bytes); err != nil {
+				panic("generate CSRF cookie: " + err.Error())
+			}
+			seed = hex.EncodeToString(bytes)
+			http.SetCookie(w, &http.Cookie{
+				Name: "csrftoken", Value: seed, Path: "/", HttpOnly: true,
+				Secure: h.secureCookies(), SameSite: http.SameSiteLaxMode,
+			})
+		}
+		// Carry the browser's seed to the form: a newly set cookie is not on r.
+		r = r.WithContext(context.WithValue(r.Context(), csrfCookieKey, seed))
+		cookie, err = r.Cookie("sessionid")
 		if err == nil && cookie.Value != "" {
 			user, err := db.New(r.Context(), h.db).GetSessionUser(cookie.Value)
 			if err == nil && user != nil {
@@ -148,10 +172,23 @@ func (h *webHandler) LogoutSubmit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *webHandler) csrfToken(r *http.Request) string {
-	cookie, err := r.Cookie("sessionid")
-	seed := "anonymous"
-	if err == nil && cookie.Value != "" {
+	seed, _ := r.Context().Value(csrfCookieKey).(string)
+	if seed == "" {
+		// Direct callers need a valid cookie, not a shared anonymous fallback.
+		cookie, err := r.Cookie("csrftoken")
+		if err != nil || len(cookie.Value) != 64 {
+			return ""
+		}
+		if _, err := hex.DecodeString(cookie.Value); err != nil {
+			return ""
+		}
 		seed = cookie.Value
+	}
+	cookie, err := r.Cookie("sessionid")
+	// Bind tokens to the session so login or logout invalidates open forms.
+	seed += ":"
+	if err == nil && cookie.Value != "" {
+		seed += cookie.Value
 	}
 	mac := hmac.New(sha256.New, h.csrfKey)
 	mac.Write([]byte(seed))
@@ -161,7 +198,8 @@ func (h *webHandler) csrfToken(r *http.Request) string {
 func (h *webHandler) validateCSRF(r *http.Request) bool {
 	token := r.FormValue("csrftoken")
 	expected := h.csrfToken(r)
-	return hmac.Equal([]byte(token), []byte(expected))
+	// A missing cookie *and* a missing form token must not match as empty strings.
+	return expected != "" && hmac.Equal([]byte(token), []byte(expected))
 }
 
 func requireLogin(w http.ResponseWriter, r *http.Request) bool {

@@ -166,6 +166,7 @@ func CreateSchema(ctx context.Context, database bun.IDB) error {
 		(*User)(nil),
 		(*AuthToken)(nil),
 		(*Session)(nil),
+		(*CSRFSecret)(nil),
 		(*State)(nil),
 		(*Tag)(nil),
 		(*Project)(nil),

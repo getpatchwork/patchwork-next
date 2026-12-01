@@ -72,8 +72,11 @@ func TestCoverCommentAddressedPermissions(t *testing.T) {
 			router.Post("/project/{linkname}/cover/{msgid}/comment/{commentID}/addressed", h.CoverCommentAddressed)
 			path := fmt.Sprintf("/project/test/cover/cover@test/comment/%d/addressed", comment.ID)
 			r := httptest.NewRequest(http.MethodPost, path, nil)
+			csrfCookie := &http.Cookie{Name: "csrftoken", Value: strings.Repeat("a", 64)}
+			r.AddCookie(csrfCookie)
 			form := url.Values{"csrftoken": {h.csrfToken(r)}, "addressed": {"true"}}
 			r = httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
+			r.AddCookie(csrfCookie)
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, r)

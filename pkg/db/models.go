@@ -60,6 +60,12 @@ type Session struct {
 	ExpireDate time.Time `bun:"expire_date,notnull"`
 }
 
+type CSRFSecret struct {
+	bun.BaseModel `bun:"table:csrf_secret"`
+	ID            int    `bun:"id,pk"`
+	Key           []byte `bun:"key,notnull"`
+}
+
 type EmailConfirmation struct {
 	bun.BaseModel `bun:"table:email_confirmation"`
 

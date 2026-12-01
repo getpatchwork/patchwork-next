@@ -8,6 +8,7 @@ package web
 //go:generate go tool templ generate
 
 import (
+	"context"
 	"crypto/rand"
 	"embed"
 	"fmt"
@@ -50,10 +51,7 @@ func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus, version st
 	}
 	r.Use(db.Middleware(database, bus))
 
-	csrfKey := make([]byte, 32)
-	if _, err := rand.Read(csrfKey); err != nil {
-		panic("generate CSRF key: " + err.Error())
-	}
+	csrfKey := ensureCsrfKey(database)
 	h := &webHandler{cfg: cfg, db: database, csrfKey: csrfKey, version: version}
 	h.customCSS = readOptionalFile(cfg.Http.CustomCSS)
 	h.navHTML = readOptionalFile(cfg.Http.NavHTML)
@@ -126,6 +124,26 @@ func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus, version st
 	})
 
 	return r
+}
+
+func ensureCsrfKey(database *bun.DB) []byte {
+	csrfKey := make([]byte, 32)
+	if _, err := rand.Read(csrfKey); err != nil {
+		panic("generate CSRF key: " + err.Error())
+	}
+	ctx := context.Background()
+	if _, err := database.NewInsert().Model(&db.CSRFSecret{ID: 1, Key: csrfKey}).
+		On("CONFLICT (id) DO NOTHING").Exec(ctx); err != nil {
+		panic("store CSRF key: " + err.Error())
+	}
+	if err := database.NewSelect().Model((*db.CSRFSecret)(nil)).
+		Column("key").Where("id = 1").Scan(ctx, &csrfKey); err != nil {
+		panic("load CSRF key: " + err.Error())
+	}
+	if len(csrfKey) != 32 {
+		panic("invalid CSRF key length")
+	}
+	return csrfKey
 }
 
 type webHandler struct {
