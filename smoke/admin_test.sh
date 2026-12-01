@@ -103,6 +103,12 @@ pw admin tag delete -f "Smoke-by"
 section "states"
 pw admin state create -n "Needs ACK" -s needs-ack -o 42 --action-required
 assert_contains "$(pw admin state list)" "needs-ack" "state list"
+pw admin state update needs-ack --name "Needs Review" --new-slug needs-review \
+	--ordering 43 --no-action-required
+assert_eq 'Needs Review|43|0' \
+	"$(sqlite3 -init /dev/null "$DB" "SELECT name, ordering, action_required FROM state WHERE slug = 'needs-review';")" \
+	"state update fields"
+pw admin state update needs-review --new-slug needs-ack --action-required
 pw admin state delete -f needs-ack
 
 section "maintainers"

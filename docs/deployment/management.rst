@@ -387,6 +387,33 @@ Create a new state.
 
    Whether this state requires action.
 
+``pw admin state update <slug> ...``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. program:: pw admin state update
+
+Update a state's name, slug, ordering, or action-required flag.
+
+.. option:: <slug>
+
+   Current state slug.
+
+.. option:: --name <name>
+
+   Change the state name.
+
+.. option:: --new-slug <slug>
+
+   Change the state slug.
+
+.. option:: --ordering <number>
+
+   Change the sort order.
+
+.. option:: --action-required, --no-action-required
+
+   Enable or disable the action-required flag.
+
 ``pw admin state delete <slug>``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

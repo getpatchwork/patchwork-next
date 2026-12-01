@@ -20,7 +20,63 @@ import (
 type StateCmd struct {
 	List   StateListCmd   `cmd:"" help:"List states."`
 	Create StateCreateCmd `cmd:"" help:"Create a state."`
+	Update StateUpdateCmd `cmd:"" help:"Update a state."`
 	Delete StateDeleteCmd `cmd:"" help:"Delete a state."`
+}
+
+type StateUpdateCmd struct {
+	Slug           string  `arg:"" help:"State slug to update."`
+	Name           *string `help:"State name."`
+	NewSlug        *string `name:"new-slug" help:"New URL-safe slug."`
+	Ordering       *int    `help:"Sort order."`
+	ActionRequired *bool   `name:"action-required" negatable:"" help:"Whether this state requires action."`
+}
+
+func (c *StateUpdateCmd) Run(ctx context.Context) error {
+	queries, err := pw.BeginTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer queries.Rollback()
+	state, err := queries.GetStateBySlug(c.Slug)
+	if err != nil {
+		return fmt.Errorf("state %q not found", c.Slug)
+	}
+	q := queries.Update(state).WherePK()
+	updated := false
+	if c.Name != nil {
+		if *c.Name == "" {
+			return fmt.Errorf("state name cannot be empty")
+		}
+		q = q.Set("name = ?", *c.Name)
+		updated = true
+	}
+	if c.NewSlug != nil {
+		if *c.NewSlug == "" {
+			return fmt.Errorf("state slug cannot be empty")
+		}
+		q = q.Set("slug = ?", *c.NewSlug)
+		updated = true
+	}
+	if c.Ordering != nil {
+		q = q.Set("ordering = ?", *c.Ordering)
+		updated = true
+	}
+	if c.ActionRequired != nil {
+		q = q.Set("action_required = ?", *c.ActionRequired)
+		updated = true
+	}
+	if !updated {
+		return fmt.Errorf("no fields to update")
+	}
+	if _, err := q.Exec(ctx); err != nil {
+		return err
+	}
+	if err := queries.Commit(); err != nil {
+		return err
+	}
+	fmt.Printf("Updated state %q\n", c.Slug)
+	return nil
 }
 
 type StateListCmd struct{}
