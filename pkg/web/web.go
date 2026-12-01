@@ -80,6 +80,7 @@ func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus, version st
 	r.Get("/project/{linkname}/patch/{msgid}/mbox", h.PatchMboxPage)
 	r.Get("/project/{linkname}/patch/{msgid}/raw", h.PatchRawPage)
 	r.Get("/project/{linkname}/cover/{msgid}", h.CoverDetailPage)
+	r.Post("/project/{linkname}/cover/{msgid}/comment/{commentID}/addressed", h.CoverCommentAddressed)
 	r.Get("/project/{linkname}/cover/{msgid}/mbox", h.CoverMboxPage)
 
 	r.Get("/patch/{id}", h.PatchRedirect)

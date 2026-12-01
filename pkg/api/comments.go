@@ -164,11 +164,11 @@ func (h *handler) UpdatePatchComment(
 	var patch db.Patch
 	if err := q.Select(&patch).
 		Where("id = ?", input.PatchID).
-		Column("id", "project_id").Scan(ctx); err != nil {
+		Column("id", "project_id", "submitter_id", "delegate_id").Scan(ctx); err != nil {
 		return nil, huma.Error404NotFound("Not found.")
 	}
 
-	if !q.IsMaintainer(user, patch.ProjectID) {
+	if !q.CanEditPatchComment(user, &patch, &c) {
 		return nil, ForbiddenErr
 	}
 
@@ -303,11 +303,11 @@ func (h *handler) UpdateCoverComment(
 	var cover db.Cover
 	if err := q.Select(&cover).
 		Where("id = ?", input.CoverID).
-		Column("id", "project_id").Scan(ctx); err != nil {
+		Column("id", "project_id", "submitter_id").Scan(ctx); err != nil {
 		return nil, huma.Error404NotFound("Not found.")
 	}
 
-	if !q.IsMaintainer(user, cover.ProjectID) {
+	if !q.CanEditCoverComment(user, &cover, &c) {
 		return nil, ForbiddenErr
 	}
 

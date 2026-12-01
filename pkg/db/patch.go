@@ -15,8 +15,15 @@ func (q *Queries) CanEditPatch(user *User, patch *Patch) bool {
 		patch.DelegateID != nil && *patch.DelegateID == user.ID {
 		return true
 	}
+	return q.IsPersonUser(patch.SubmitterID, user)
+}
+
+func (q *Queries) IsPersonUser(personID int, user *User) bool {
+	if user == nil {
+		return false
+	}
 	n, err := q.Select((*Person)(nil)).
-		Where("id = ?", patch.SubmitterID).
+		Where("id = ?", personID).
 		Where("user_id = ?", user.ID).
 		Count(q.Ctx)
 	return err == nil && n > 0

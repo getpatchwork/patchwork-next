@@ -199,3 +199,70 @@ func TestUpdateCoverCommentAddressed(t *testing.T) {
 	decodeJSON(t, resp, &result)
 	assert.Equal(t, true, result["addressed"])
 }
+
+func TestUpdatePatchCommentPermissions(t *testing.T) {
+	for _, role := range []string{"submitter", "author", "delegate", "unrelated"} {
+		t.Run(role, func(t *testing.T) {
+			s := newTestServer(t)
+			projID := s.insertProject(t)
+			patchID := s.insertPatch(t, projID, "<permission@test>", "p")
+			commentID := s.insertComment(t, patchID, "<permission-comment@test>")
+			userID := s.insertUser(t, role, role+"@test")
+			token := s.insertToken(t, userID)
+			switch role {
+			case "submitter":
+				s.exec(t, `UPDATE person SET user_id = ? WHERE email = 'test@example.com'`, userID)
+			case "author":
+				s.exec(t, `UPDATE person SET user_id = ? WHERE email = 'reviewer@example.com'`, userID)
+			case "delegate":
+				s.exec(t, `UPDATE patch SET delegate_id = ? WHERE id = ?`, userID, patchID)
+			}
+			resp := s.authRequest(t, "PATCH", fmt.Sprintf("/api/1.4/patches/%d/comments/%d", patchID, commentID),
+				token, map[string]bool{"addressed": true})
+			if role == "unrelated" {
+				require.Equal(t, 403, resp.StatusCode)
+				resp.Body.Close()
+			} else {
+				require.Equal(t, 200, resp.StatusCode)
+				var result map[string]any
+				decodeJSON(t, resp, &result)
+				assert.Equal(t, true, result["addressed"])
+			}
+		})
+	}
+}
+
+func TestUpdateCoverCommentPermissions(t *testing.T) {
+	for _, role := range []string{"submitter", "author", "unrelated"} {
+		t.Run(role, func(t *testing.T) {
+			s := newTestServer(t)
+			projID := s.insertProject(t)
+			coverID := s.insertCover(t, projID, "<cover-permission@test>", "c")
+			personID := s.insertPerson(t, "reviewer@example.com", "Reviewer")
+			var commentID int
+			require.NoError(t, s.db.NewRaw(`INSERT INTO cover_comment
+				(msgid, date, headers, submitter_id, cover_id, content)
+				VALUES ('<cover-permission-comment@test>', datetime('now'), '', ?, ?, 'ok')
+				RETURNING id`, personID, coverID).Scan(context.Background(), &commentID))
+			userID := s.insertUser(t, role, role+"@test")
+			token := s.insertToken(t, userID)
+			switch role {
+			case "submitter":
+				s.exec(t, `UPDATE person SET user_id = ? WHERE email = 'test@example.com'`, userID)
+			case "author":
+				s.exec(t, `UPDATE person SET user_id = ? WHERE email = 'reviewer@example.com'`, userID)
+			}
+			resp := s.authRequest(t, "PATCH", fmt.Sprintf("/api/1.4/covers/%d/comments/%d", coverID, commentID),
+				token, map[string]bool{"addressed": true})
+			if role == "unrelated" {
+				require.Equal(t, 403, resp.StatusCode)
+				resp.Body.Close()
+			} else {
+				require.Equal(t, 200, resp.StatusCode)
+				var result map[string]any
+				decodeJSON(t, resp, &result)
+				assert.Equal(t, true, result["addressed"])
+			}
+		})
+	}
+}

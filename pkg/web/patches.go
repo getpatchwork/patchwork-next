@@ -582,7 +582,15 @@ func (h *webHandler) CommentAddressed(w http.ResponseWriter, r *http.Request) {
 		notFoundPage(w)
 		return
 	}
-	if !q.CanEditPatch(getWebUser(r), patch) {
+	var comment db.PatchComment
+	if err := q.Select(&comment).
+		Where("id = ?", commentID).
+		Where("patch_id = ?", patch.ID).
+		Scan(ctx); err != nil {
+		notFoundPage(w)
+		return
+	}
+	if !q.CanEditPatchComment(getWebUser(r), patch, &comment) {
 		forbiddenPage(w)
 		return
 	}

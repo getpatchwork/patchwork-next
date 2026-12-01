@@ -300,7 +300,7 @@ templ patchDetailPage(d patchDetailData) {
 								<span class="unaddressed">unaddressed</span>
 							}
 						}
-						if d.CanEdit {
+						if d.CanEdit || d.PC.User != nil && c.Submitter != nil && c.Submitter.UserID != nil && *c.Submitter.UserID == d.PC.User.ID {
 							<form method="post" action={ templ.SafeURL(fmt.Sprintf("%s/comment/%d/addressed", patchURL(d.Project.Linkname, d.Patch.Msgid), c.ID)) } style="display:inline">
 								<input type="hidden" name="csrftoken" value={ d.PC.CSRFToken }/>
 								if c.Addressed != nil && *c.Addressed {

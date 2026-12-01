@@ -83,8 +83,59 @@ func (h *webHandler) CoverDetailPage(w http.ResponseWriter, r *http.Request) {
 		Series:   series,
 		Patches:  seriesPatches,
 		Metadata: metadata,
+		CanEdit: getWebUser(r) != nil && (q.IsMaintainer(getWebUser(r), project.ID) ||
+			q.IsPersonUser(cover.SubmitterID, getWebUser(r))),
 	}
 	coverDetailPage(data).Render(ctx, w)
+}
+
+func (h *webHandler) CoverCommentAddressed(w http.ResponseWriter, r *http.Request) {
+	if !requireLogin(w, r) {
+		return
+	}
+	ctx := r.Context()
+	q := db.GetQueries(ctx)
+	linkname := urlParam(r, "linkname")
+	msgid := "<" + urlParam(r, "msgid") + ">"
+	commentID, err := strconv.Atoi(chi.URLParam(r, "commentID"))
+	if err != nil {
+		notFoundPage(w)
+		return
+	}
+	if !h.validateCSRF(r) {
+		http.Redirect(w, r, coverURL(linkname, msgid), http.StatusFound)
+		return
+	}
+	project, err := q.GetProjectByLinkname(linkname)
+	if err != nil {
+		notFoundPage(w)
+		return
+	}
+	cover, err := q.GetCoverByProjectAndMsgID(project.ID, msgid)
+	if err != nil {
+		notFoundPage(w)
+		return
+	}
+	var comment db.CoverComment
+	if err := q.Select(&comment).
+		Where("id = ?", commentID).
+		Where("cover_id = ?", cover.ID).
+		Scan(ctx); err != nil {
+		notFoundPage(w)
+		return
+	}
+	if !q.CanEditCoverComment(getWebUser(r), cover, &comment) {
+		forbiddenPage(w)
+		return
+	}
+	if _, err := q.Update(&comment).
+		Set("addressed = ?", r.FormValue("addressed") == "true").
+		Where("id = ?", comment.ID).
+		Exec(ctx); err != nil {
+		serverErrorPage(w, "update cover comment", err)
+		return
+	}
+	http.Redirect(w, r, coverURL(linkname, msgid)+"#comment-"+strconv.Itoa(commentID), http.StatusFound)
 }
 
 func (h *webHandler) CoverRedirect(w http.ResponseWriter, r *http.Request) {

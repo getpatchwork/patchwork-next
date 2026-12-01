@@ -5,6 +5,15 @@
 
 package db
 
+func (q *Queries) CanEditPatchComment(user *User, patch *Patch, comment *PatchComment) bool {
+	return q.CanEditPatch(user, patch) || q.IsPersonUser(comment.SubmitterID, user)
+}
+
+func (q *Queries) CanEditCoverComment(user *User, cover *Cover, comment *CoverComment) bool {
+	return user != nil && (q.IsMaintainer(user, cover.ProjectID) ||
+		q.IsPersonUser(cover.SubmitterID, user) || q.IsPersonUser(comment.SubmitterID, user))
+}
+
 func (q *Queries) GetPatchCommentByID(id int) (*PatchComment, error) {
 	var c PatchComment
 	err := q.Select(&c).

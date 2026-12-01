@@ -21,6 +21,7 @@ type coverDetailData struct {
 	Series   *db.Series
 	Patches  []seriesPatchRef
 	Metadata map[string]string
+	CanEdit  bool
 }
 
 templ coverDetailPage(d coverDetailData) {
@@ -114,6 +115,25 @@ templ coverDetailPage(d coverDetailData) {
 							@personDisplay(c.Submitter, &d.Project)
 						}
 						<span>{ c.Date.Format("Jan. 2, 2006, 15:04. UTC") }</span>
+						if c.Addressed != nil {
+							if *c.Addressed {
+								<span class="addressed">addressed</span>
+							} else {
+								<span class="unaddressed">unaddressed</span>
+							}
+						}
+						if d.CanEdit || d.PC.User != nil && c.Submitter != nil && c.Submitter.UserID != nil && *c.Submitter.UserID == d.PC.User.ID {
+							<form method="post" action={ templ.SafeURL(fmt.Sprintf("%s/comment/%d/addressed", coverURL(d.Project.Linkname, d.Cover.Msgid), c.ID)) } style="display:inline">
+								<input type="hidden" name="csrftoken" value={ d.PC.CSRFToken }/>
+								if c.Addressed != nil && *c.Addressed {
+									<input type="hidden" name="addressed" value="false"/>
+									<button type="submit" class="small">mark unaddressed</button>
+								} else {
+									<input type="hidden" name="addressed" value="true"/>
+									<button type="submit" class="small">mark addressed</button>
+								}
+							</form>
+						}
 					</comment-header>
 					if c.Content != nil {
 						<pre>
