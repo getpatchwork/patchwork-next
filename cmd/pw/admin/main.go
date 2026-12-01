@@ -20,4 +20,5 @@ type CLI struct {
 	Series       SeriesCmd       `cmd:"" help:"Manage series."`
 	PatchComment PatchCommentCmd `cmd:"" help:"Manage patch comments."`
 	CoverComment CoverCommentCmd `cmd:"" help:"Manage cover comments."`
+	Person       PersonCmd       `cmd:"" help:"Manage people."`
 }

@@ -590,6 +590,21 @@ Delete a webhook.
    Skip confirmation.
 
 
+Submission Cleanup
+------------------
+
+Use ``pw admin patch delete <id>``, ``pw admin cover delete <id>``,
+``pw admin series delete <id>``, ``pw admin patch-comment delete <id>``,
+``pw admin cover-comment delete <id>``, or ``pw admin person delete <id>``
+to remove a single record by ID. Each command prompts for confirmation unless
+``-f`` or ``--force`` is given. The REST API does not offer deletion.
+
+Deletion follows the database relationships: deleting a patch or cover also
+deletes its comments, while deleting a series leaves its patches in place
+without series membership. A person referenced by submissions cannot be
+deleted; delete those submissions first.
+
+
 Garbage Collection
 ------------------
 

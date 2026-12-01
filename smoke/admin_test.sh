@@ -169,8 +169,16 @@ extra_patch_id=$(sqlite3 -init /dev/null "$DB" "SELECT id FROM patch WHERE msgid
 assert_contains "$(printf 'n\n' | pw admin patch delete "$extra_patch_id")" "Aborted." "patch deletion cancellation"
 pw admin patch delete -f "$extra_patch_id"
 assert_eq 0 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM patch_comment WHERE msgid = '<cleanup-extra-comment@test>';")" "patch deletion cascades to comments"
+if pw admin person delete -f "$person_id" >"$WORKDIR/person-delete.out" 2>&1; then
+	fail "referenced person deletion unexpectedly succeeded"
+fi
+assert_eq 1 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM person WHERE id = $person_id;")" "referenced person preserved"
 pw admin patch-comment delete -f "$pc_id"
 pw admin cover-comment delete -f "$cc_id"
 pw admin series delete -f "$series_id"
 assert_eq 1 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM patch WHERE id = $patch_id AND series_id IS NULL;")" "series deletion unlinks patch"
 pw admin cover delete -f "$cover_id"
+pw admin patch delete -f "$patch_id"
+assert_eq 0 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM patch_comment WHERE msgid = '<cleanup-cascade@test>';")" "patch deletion cascades to comments"
+pw admin person delete -f "$person_id"
+assert_eq 0 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM person WHERE id = $person_id;")" "person deletion"

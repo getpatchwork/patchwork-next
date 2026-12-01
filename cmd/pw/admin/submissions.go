@@ -38,6 +38,10 @@ type CoverCommentCmd struct {
 	Delete CoverCommentDeleteCmd `cmd:"" help:"Delete a cover comment."`
 }
 
+type PersonCmd struct {
+	Delete PersonDeleteCmd `cmd:"" help:"Delete a person."`
+}
+
 type PatchDeleteCmd struct {
 	Force bool `short:"f" help:"Skip confirmation."`
 	ID    int  `arg:"" help:"Patch ID to delete."`
@@ -81,6 +85,15 @@ type CoverCommentDeleteCmd struct {
 
 func (c *CoverCommentDeleteCmd) Run(ctx context.Context) error {
 	return deleteSubmission(ctx, &db.CoverComment{}, c.ID, "cover comment", c.Force)
+}
+
+type PersonDeleteCmd struct {
+	Force bool `short:"f" help:"Skip confirmation."`
+	ID    int  `arg:"" help:"Person ID to delete."`
+}
+
+func (c *PersonDeleteCmd) Run(ctx context.Context) error {
+	return deleteSubmission(ctx, &db.Person{}, c.ID, "person", c.Force)
 }
 
 func deleteSubmission(ctx context.Context, model any, id int, kind string, force bool) error {
