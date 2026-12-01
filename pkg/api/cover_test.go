@@ -32,6 +32,7 @@ func TestCoverDetail(t *testing.T) {
 	c := getOne(t, s, fmt.Sprintf("/api/1.4/covers/%d", coverID))
 	assertField(t, c, "content")
 	assertField(t, c, "headers")
+	assert.Equal(t, s.URL+"/project/test-project/cover/cd@test", c["web_url"])
 }
 
 func TestCoverFilterMsgid(t *testing.T) {

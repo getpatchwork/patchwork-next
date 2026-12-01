@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -228,10 +229,8 @@ func seriesToResponse(s *db.Series, base string) SeriesResponse {
 	}
 	if s.Project != nil {
 		r.Project = projectToEmbedded(s.Project, base)
-		if s.Project.WebURL != "" {
-			r.WebURL = strp(fmt.Sprintf("%s/series/%d",
-				s.Project.WebURL, s.ID))
-		}
+		r.WebURL = strp(fmt.Sprintf("%s/project/%s/list?series=%d",
+			webBase(base), url.PathEscape(s.Project.Linkname), s.ID))
 	}
 	if s.Submitter != nil {
 		r.Submitter = personToEmbedded(s.Submitter, base)
@@ -266,9 +265,8 @@ func patchToEmbedded(p *db.Patch, project *db.Project, base string) PatchEmbedde
 		Name:  p.Name,
 		Mbox:  fmt.Sprintf("%s/patches/%d/mbox", base, p.ID),
 	}
-	if project != nil && project.WebURL != "" {
-		e.WebURL = strp(fmt.Sprintf("%s/patch/%s",
-			project.WebURL, p.Msgid))
+	if project != nil {
+		e.WebURL = strp(webMailURL(base, project.Linkname, "patch", p.Msgid))
 	}
 	archiveURL := listArchiveURL(project, p.Msgid)
 	if archiveURL != "" {
@@ -286,9 +284,8 @@ func coverToEmbedded(c *db.Cover, project *db.Project, base string) CoverEmbedde
 		Name:  c.Name,
 		Mbox:  fmt.Sprintf("%s/covers/%d/mbox", base, c.ID),
 	}
-	if project != nil && project.WebURL != "" {
-		e.WebURL = strp(fmt.Sprintf("%s/cover/%s",
-			project.WebURL, c.Msgid))
+	if project != nil {
+		e.WebURL = strp(webMailURL(base, project.Linkname, "cover", c.Msgid))
 	}
 	archiveURL := listArchiveURL(project, c.Msgid)
 	if archiveURL != "" {

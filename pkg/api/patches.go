@@ -401,10 +401,7 @@ func patchToListResponse(p *db.Patch, base string) PatchListResponse {
 		if archiveURL := listArchiveURL(p.Project, p.Msgid); archiveURL != "" {
 			r.ListArchiveURL = &archiveURL
 		}
-		if p.Project.WebURL != "" {
-			r.WebURL = strp(fmt.Sprintf("%s/patch/%s",
-				p.Project.WebURL, p.Msgid))
-		}
+		r.WebURL = strp(webMailURL(base, p.Project.Linkname, "patch", p.Msgid))
 	}
 	if p.Submitter != nil {
 		r.Submitter = personToEmbedded(p.Submitter, base)

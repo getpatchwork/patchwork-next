@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -390,14 +391,12 @@ func bundleToResponse(b *db.Bundle, base string) BundleResponse {
 	}
 	if b.Project != nil {
 		r.Project = projectToEmbedded(b.Project, base)
-		if b.Project.WebURL != "" {
-			r.WebURL = strp(fmt.Sprintf("%s/bundle/%s/%s",
-				b.Project.WebURL, b.Owner.Username, b.Name))
-		}
 	}
 	if b.Owner != nil {
 		u := userToEmbedded(b.Owner, base)
 		r.Owner = &u
+		r.WebURL = strp(fmt.Sprintf("%s/bundle/%s/%s",
+			webBase(base), url.PathEscape(b.Owner.Username), url.PathEscape(b.Name)))
 	}
 	for i := range b.BundlePatches {
 		r.Patches[i] = patchToEmbedded(&b.BundlePatches[i], b.Project, base)

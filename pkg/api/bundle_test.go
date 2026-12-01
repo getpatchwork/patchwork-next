@@ -30,6 +30,7 @@ func TestBundleList(t *testing.T) {
 	assertField(t, b, "public")
 	assertNested(t, b, "owner", "id")
 	assertNested(t, b, "project", "id")
+	assert.Equal(t, s.URL+"/bundle/bundler/my%20bundle", b["web_url"])
 }
 
 func TestBundleListEmpty(t *testing.T) {

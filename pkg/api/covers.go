@@ -166,10 +166,7 @@ func coverToListResponse(c *db.Cover, base string) CoverListResponse {
 	}
 	if c.Project != nil {
 		r.Project = projectToEmbedded(c.Project, base)
-		if c.Project.WebURL != "" {
-			r.WebURL = strp(fmt.Sprintf("%s/cover/%s",
-				c.Project.WebURL, c.Msgid))
-		}
+		r.WebURL = strp(webMailURL(base, c.Project.Linkname, "cover", c.Msgid))
 		archiveURL := listArchiveURL(c.Project, c.Msgid)
 		if archiveURL != "" {
 			r.ListArchiveURL = &archiveURL

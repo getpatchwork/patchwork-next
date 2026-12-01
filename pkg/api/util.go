@@ -157,6 +157,15 @@ func listArchiveURL(project *db.Project, msgid string) string {
 	return strings.ReplaceAll(project.ListArchiveURLFormat, "{}", url.PathEscape(bare))
 }
 
+func webBase(base string) string {
+	return base[:strings.LastIndex(base, "/api/")]
+}
+
+func webMailURL(base, linkname, kind, msgid string) string {
+	bare := strings.TrimPrefix(strings.TrimSuffix(msgid, ">"), "<")
+	return fmt.Sprintf("%s/project/%s/%s/%s", webBase(base), url.PathEscape(linkname), kind, url.PathEscape(bare))
+}
+
 func updateRelated(
 	ctx context.Context, database bun.IDB,
 	user *db.User, patch *db.Patch, relatedIDs []int,

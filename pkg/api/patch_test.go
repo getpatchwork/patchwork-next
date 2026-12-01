@@ -367,9 +367,13 @@ func TestPatchWebURL(t *testing.T) {
 	patchID := s.insertPatch(t, projID, "<weburl@test>", "p")
 
 	p := getOne(t, s, fmt.Sprintf("/api/1.4/patches/%d", patchID))
-	assertField(t, p, "web_url")
-	webURL, _ := p["web_url"].(string)
-	assert.NotEmpty(t, webURL, "web_url should not be empty")
+	assert.Equal(t, s.URL+"/project/test-project/patch/weburl@test", p["web_url"])
+	assertNested(t, p, "project", "web_url")
+	project := p["project"].(map[string]any)
+	assert.Equal(t, "http://example.com", project["web_url"])
+	items := getList(t, s, "/api/1.4/patches")
+	require.Len(t, items, 1)
+	assert.Equal(t, p["web_url"], items[0]["web_url"])
 }
 
 func TestPatchOrderDate(t *testing.T) {

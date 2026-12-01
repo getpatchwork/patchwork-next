@@ -57,6 +57,7 @@ func TestSeriesDetail(t *testing.T) {
 	assertField(t, sr, "total")
 	assertNested(t, sr, "submitter", "id")
 	assertNested(t, sr, "project", "id")
+	assert.Equal(t, fmt.Sprintf("%s/project/test-project/list?series=%d", s.URL, seriesID), sr["web_url"])
 }
 
 func TestSeriesDetailInvalid(t *testing.T) {
