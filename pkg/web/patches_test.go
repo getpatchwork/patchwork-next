@@ -123,6 +123,7 @@ func TestPatchListFiltersUsePublicValues(t *testing.T) {
 
 	body := request(url.Values{"state": {state.Slug}, "delegate": {delegate.Username}, "submitter": {person.Email}})
 	require.Contains(t, body, "filtered patch")
+	require.Contains(t, body, `<option value="">Action required</option>`)
 	require.Contains(t, body, `value="accepted" selected`)
 	require.Contains(t, body, `value="reviewer-name" selected`)
 	require.Contains(t, body, "?submitter="+url.QueryEscape(person.Email))
@@ -151,6 +152,31 @@ func TestPatchListFiltersUsePublicValues(t *testing.T) {
 		require.Contains(t, body, "filtered patch", key)
 		require.NotContains(t, body, "numeric patch", key)
 	}
+
+	r := httptest.NewRequest(http.MethodGet, "/project/test/list?state=all&order=name&q=&delegate=&submitter=&archive=", nil)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	require.Equal(t, http.StatusFound, w.Code)
+	require.Equal(t, "/project/test/list?order=name&state=all", w.Header().Get("Location"))
+	r = httptest.NewRequest(http.MethodGet, "/project/test/list?state=&order=name", nil)
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	require.Equal(t, http.StatusFound, w.Code)
+	require.Equal(t, "/project/test/list?order=name", w.Header().Get("Location"))
+	r = httptest.NewRequest(http.MethodGet, "/project/test/list?state=%2A&order=name", nil)
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	require.Equal(t, http.StatusFound, w.Code)
+	require.Equal(t, "/project/test/list?order=name", w.Header().Get("Location"))
+	body = request(url.Values{"state": {"all"}, "order": {"name"}})
+	require.Contains(t, body, `/project/test/list?order=delegate&amp;state=all`)
+	require.NotContains(t, body, `delegate=&amp;`)
+	cfg.Http.WebPageSize = 1
+	body = request(url.Values{"state": {"all"}, "order": {"name"}})
+	require.Contains(t, body, `?order=name&amp;page=2&amp;state=all`)
+	require.Equal(t, "/project/test/list?state=all", removeParam("/project/test/list", url.Values{
+		"state": {"all"}, "delegate": {"", "reviewer-name"}, "q": {""}, "page": {"2"},
+	}, "delegate"))
 }
 
 type patchEventBus struct {

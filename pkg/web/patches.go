@@ -34,6 +34,14 @@ func (h *webHandler) PatchList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	params := r.URL.Query()
+	if query := cleanPatchListParams(params).Encode(); query != params.Encode() {
+		location := r.URL.EscapedPath()
+		if query != "" {
+			location += "?" + query
+		}
+		http.Redirect(w, r, location, http.StatusFound)
+		return
+	}
 	page, _ := strconv.Atoi(params.Get("page"))
 	if page < 1 {
 		page = 1

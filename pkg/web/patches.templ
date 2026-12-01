@@ -73,7 +73,7 @@ templ patchListPage(d patchListData) {
 		<patch-filters class="toolbar" style="display:none">
 			<form method="get" action={ templ.SafeURL("/project/" + d.Project.Linkname + "/list") }>
 				<select name="state" title="State">
-					<option value="*">Action required</option>
+					<option value="">Action required</option>
 					<option value="all">All states</option>
 					{{ currentState := getFilterValue(d.Filters, "State") }}
 					for _, s := range d.States {
