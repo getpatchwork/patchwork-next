@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -73,10 +74,14 @@ func (h *handler) ListEvents(
 		Relation("Patch", db.WithColumns("id", "msgid", "date", "name")).
 		Relation("Series", db.WithColumns("id", "name", "date", "version")).
 		Relation("Cover", db.WithColumns("id", "msgid", "date", "name")).
-		Relation("PatchComment", db.WithColumns("id", "msgid", "date")).
-		Relation("CoverComment", db.WithColumns("id", "msgid", "date")).
+		Relation("PatchComment", db.WithColumns("id", "msgid", "date", "patch_id")).
+		Relation("CoverComment", db.WithColumns("id", "msgid", "date", "cover_id")).
 		Relation("PreviousState", db.WithColumns("id", "slug")).
 		Relation("CurrentState", db.WithColumns("id", "slug")).
+		Relation("PreviousDelegate").
+		Relation("CurrentDelegate").
+		Relation("CreatedCheck").
+		Relation("CreatedCheck.User").
 		OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx); err != nil {
 		log.Errorf("list events: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
@@ -87,7 +92,7 @@ func (h *handler) ListEvents(
 		Body: make([]EventResponse, len(events)),
 	}
 	for i := range events {
-		resp.Body[i] = eventToResponse(&events[i], ctx, q, base)
+		resp.Body[i] = eventToResponse(&events[i], base)
 	}
 	return resp, nil
 }
@@ -124,40 +129,66 @@ func applyEventFilters(q *bun.SelectQuery, input *ListEventsInput) *bun.SelectQu
 	return q
 }
 
-func buildEventPayload(ctx context.Context, q *db.Queries, e *db.Event) map[string]any {
+func buildEventPayload(e *db.Event, base string) map[string]any {
 	m := map[string]any{}
 
 	if e.Patch != nil {
-		p := e.Patch
-		m["patch"] = map[string]any{
-			"id": p.ID, "msgid": p.Msgid,
-			"date": p.Date, "name": p.Name,
-		}
+		m["patch"] = patchToEmbedded(e.Patch, e.Project, base)
 	}
 	if e.Series != nil {
 		s := e.Series
-		m["series"] = map[string]any{
+		series := map[string]any{
 			"id": s.ID, "name": s.Name,
 			"date": s.Date, "version": s.Version,
+			"url":  fmt.Sprintf("%s/series/%d", base, s.ID),
+			"mbox": fmt.Sprintf("%s/series/%d/mbox", base, s.ID),
 		}
+		if e.Project != nil {
+			series["web_url"] = fmt.Sprintf("%s/project/%s/list?series=%d",
+				webBase(base), url.PathEscape(e.Project.Linkname), s.ID)
+		}
+		m["series"] = series
 	}
 	if e.Cover != nil {
-		c := e.Cover
-		m["cover"] = map[string]any{
-			"id": c.ID, "msgid": c.Msgid,
-			"date": c.Date, "name": c.Name,
-		}
+		m["cover"] = coverToEmbedded(e.Cover, e.Project, base)
 	}
 	if e.PatchComment != nil {
 		c := e.PatchComment
-		m["comment"] = map[string]any{
+		comment := map[string]any{
 			"id": c.ID, "msgid": c.Msgid, "date": c.Date,
+			"url": fmt.Sprintf("%s/patches/%d/comments/%d", base, c.PatchID, c.ID),
 		}
+		if e.Patch != nil && e.Project != nil {
+			comment["web_url"] = fmt.Sprintf("%s#comment-%d",
+				webMailURL(base, e.Project.Linkname, "patch", e.Patch.Msgid), c.ID)
+		}
+		m["comment"] = comment
 	}
 	if e.CoverComment != nil {
 		c := e.CoverComment
-		m["comment"] = map[string]any{
+		comment := map[string]any{
 			"id": c.ID, "msgid": c.Msgid, "date": c.Date,
+			"url": fmt.Sprintf("%s/covers/%d/comments/%d", base, c.CoverID, c.ID),
+		}
+		if e.Cover != nil && e.Project != nil {
+			comment["web_url"] = fmt.Sprintf("%s#comment-%d",
+				webMailURL(base, e.Project.Linkname, "cover", e.Cover.Msgid), c.ID)
+		}
+		m["comment"] = comment
+	}
+	if e.CreatedCheck != nil {
+		check := *e.CreatedCheck
+		check.URL = fmt.Sprintf("%s/patches/%d/checks/%d", base, check.PatchID, check.ID)
+		m["check"] = checkToResponse(&check, base)
+	}
+	if e.Category == "patch-delegated" {
+		m["previous_delegate"] = nil
+		m["current_delegate"] = nil
+		if e.PreviousDelegate != nil {
+			m["previous_delegate"] = userToEmbedded(e.PreviousDelegate, base)
+		}
+		if e.CurrentDelegate != nil {
+			m["current_delegate"] = userToEmbedded(e.CurrentDelegate, base)
 		}
 	}
 	if e.PreviousState != nil {
@@ -175,12 +206,12 @@ func buildEventPayload(ctx context.Context, q *db.Queries, e *db.Event) map[stri
 	return m
 }
 
-func eventToResponse(e *db.Event, ctx context.Context, q *db.Queries, base string) EventResponse {
+func eventToResponse(e *db.Event, base string) EventResponse {
 	r := EventResponse{
 		ID:       e.ID,
 		Category: e.Category,
 		Date:     e.Date,
-		Payload:  buildEventPayload(ctx, q, e),
+		Payload:  buildEventPayload(e, base),
 	}
 	if e.Project != nil {
 		r.Project = projectToEmbedded(e.Project, base)
