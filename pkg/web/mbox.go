@@ -204,7 +204,8 @@ func (h *webHandler) BundleMbox(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !bundle.Public {
+	user := getWebUser(r)
+	if !bundle.Public && (user == nil || user.ID != bundle.OwnerID) {
 		notFoundPage(w)
 		return
 	}
