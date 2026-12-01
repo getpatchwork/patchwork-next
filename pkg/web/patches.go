@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/uptrace/bun"
@@ -213,15 +214,21 @@ func (h *webHandler) PatchListAction(w http.ResponseWriter, r *http.Request) {
 				user.ID, user.ID)
 		}
 		changed := false
-		if stateID, _ := strconv.ParseInt(r.FormValue("change_state"), 10, 32); stateID > 0 {
+		stateID, _ := strconv.Atoi(r.FormValue("change_state"))
+		if stateID > 0 {
 			uq = uq.Set("state_id = ?", stateID)
 			changed = true
 		}
+		var delegateID *int
+		delegateUpdated := false
 		if del := r.FormValue("change_delegate"); del == "clear" {
 			uq = uq.Set("delegate_id = NULL")
+			delegateUpdated = true
 			changed = true
-		} else if delegateID, _ := strconv.ParseInt(del, 10, 32); delegateID > 0 {
-			uq = uq.Set("delegate_id = ?", delegateID)
+		} else if id, _ := strconv.Atoi(del); id > 0 {
+			delegateID = &id
+			uq = uq.Set("delegate_id = ?", id)
+			delegateUpdated = true
 			changed = true
 		}
 		switch r.FormValue("change_archive") {
@@ -232,10 +239,52 @@ func (h *webHandler) PatchListAction(w http.ResponseWriter, r *http.Request) {
 			uq = uq.Set("archived = ?", false)
 			changed = true
 		}
-		if changed {
-			if _, err := uq.Exec(q.Ctx); err != nil {
-				break
+		var patches []db.Patch
+		if stateID > 0 || delegateUpdated {
+			sq := q.Select(&patches).
+				Relation("State").Relation("Project").Relation("Submitter").
+				Where("patch.id IN ?", bun.Tuple(patchIDs)).
+				Where("patch.project_id = ?", project.ID)
+			if !q.IsMaintainer(user, project.ID) {
+				sq = sq.Where(
+					"(patch.submitter_id IN (SELECT id FROM person WHERE user_id = ?) OR patch.delegate_id = ?)",
+					user.ID, user.ID)
 			}
+			if err := sq.Scan(ctx); err != nil {
+				serverErrorPage(w, "load patches", err)
+				return
+			}
+		}
+		if !changed {
+			break
+		}
+		if _, err := uq.Exec(ctx); err != nil {
+			serverErrorPage(w, "update patches", err)
+			return
+		}
+		var state *db.State
+		if stateID > 0 && len(patches) > 0 {
+			state = &db.State{}
+			if err := q.Select(state).Where("id = ?", stateID).Scan(ctx); err != nil {
+				serverErrorPage(w, "load state", err)
+				return
+			}
+		}
+		for i := range patches {
+			patch := &patches[i]
+			oldState := patch.State
+			oldDelegateID := patch.DelegateID
+			stateChanged := state != nil && (oldState == nil || oldState.ID != stateID)
+			delegateChanged := delegateUpdated && ((oldDelegateID == nil) != (delegateID == nil) ||
+				oldDelegateID != nil && delegateID != nil && *oldDelegateID != *delegateID)
+			if state != nil {
+				patch.StateID = &state.ID
+				patch.State = state
+			}
+			if delegateUpdated {
+				patch.DelegateID = delegateID
+			}
+			h.patchUpdated(q, patch, user.ID, oldState, oldDelegateID, stateChanged, delegateChanged)
 		}
 
 	case "add-to-bundle":
@@ -495,6 +544,7 @@ func (h *webHandler) PatchUpdate(w http.ResponseWriter, r *http.Request) {
 
 	var patch db.Patch
 	err := q.Select(&patch).
+		Relation("State").Relation("Project").Relation("Submitter").
 		Where("project_id IN (SELECT id FROM project WHERE linkname = ?)", linkname).
 		Where("msgid = ?", msgid).
 		Scan(q.Ctx)
@@ -508,7 +558,8 @@ func (h *webHandler) PatchUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	oldStateID := patch.StateID
+	oldState := patch.State
+	oldDelegateID := patch.DelegateID
 
 	uq := q.Update(&patch).Where("id = ?", patch.ID)
 	newStateID := int(0)
@@ -516,10 +567,15 @@ func (h *webHandler) PatchUpdate(w http.ResponseWriter, r *http.Request) {
 		newStateID = int(stateID)
 		uq = uq.Set("state_id = ?", newStateID)
 	}
+	delegateUpdated := false
+	var delegateID *int
 	if del := r.FormValue("delegate"); del == "" {
 		uq = uq.Set("delegate_id = NULL")
-	} else if delegateID, _ := strconv.ParseInt(del, 10, 64); delegateID > 0 {
-		uq = uq.Set("delegate_id = ?", delegateID)
+		delegateUpdated = true
+	} else if id, _ := strconv.Atoi(del); id > 0 {
+		uq = uq.Set("delegate_id = ?", id)
+		delegateID = &id
+		delegateUpdated = true
 	}
 	uq = uq.Set("archived = ?", r.FormValue("archived") == "true")
 	if _, err = uq.Exec(q.Ctx); err != nil {
@@ -527,33 +583,50 @@ func (h *webHandler) PatchUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if newStateID > 0 && (oldStateID == nil || *oldStateID != newStateID) {
-		var p db.Patch
-		if err := q.Select(&p).
-			Relation("Submitter").Relation("Project").Relation("State").
-			Where("patch.id = ?", patch.ID).
-			Scan(q.Ctx); err == nil {
-			var oldState string
-			if oldStateID != nil {
-				var s db.State
-				if err := q.Select(&s).
-					Where("id = ?", *oldStateID).
-					Scan(q.Ctx); err == nil {
-					oldState = s.Name
-				}
-			}
-			actorID := 0
-			if u := getWebUser(r); u != nil {
-				actorID = u.ID
-			}
-			go events.PatchStateChanged(
-				context.Background(), h.cfg, h.db,
-				&p, actorID, oldState, p.State.Name,
-			)
+	stateChanged := newStateID > 0 && (oldState == nil || oldState.ID != newStateID)
+	if stateChanged {
+		patch.State = &db.State{}
+		if err := q.Select(patch.State).Where("id = ?", newStateID).Scan(ctx); err != nil {
+			serverErrorPage(w, "load state", err)
+			return
 		}
+		patch.StateID = &newStateID
 	}
+	delegateChanged := delegateUpdated && ((oldDelegateID == nil) != (delegateID == nil) ||
+		oldDelegateID != nil && delegateID != nil && *oldDelegateID != *delegateID)
+	if delegateUpdated {
+		patch.DelegateID = delegateID
+	}
+	h.patchUpdated(q, &patch, getWebUser(r).ID, oldState, oldDelegateID, stateChanged, delegateChanged)
 
 	http.Redirect(w, r, patchURL(linkname, msgid), http.StatusFound)
+}
+
+func (h *webHandler) patchUpdated(q *db.Queries, patch *db.Patch, actorID int,
+	oldState *db.State, oldDelegateID *int, stateChanged, delegateChanged bool,
+) {
+	if stateChanged {
+		var oldStateID *int
+		oldStateName := ""
+		if oldState != nil {
+			oldStateID = &oldState.ID
+			oldStateName = oldState.Name
+		}
+		q.EnqueueEvent(db.Event{
+			Category: "patch-state-changed", ProjectID: patch.ProjectID,
+			PatchID: &patch.ID, ActorID: &actorID, Date: time.Now(),
+			PreviousStateID: oldStateID, CurrentStateID: patch.StateID,
+		})
+		go events.PatchStateChanged(context.Background(), h.cfg, h.db,
+			patch, actorID, oldStateName, patch.State.Name)
+	}
+	if delegateChanged {
+		q.EnqueueEvent(db.Event{
+			Category: "patch-delegated", ProjectID: patch.ProjectID,
+			PatchID: &patch.ID, ActorID: &actorID, Date: time.Now(),
+			PreviousDelegateID: oldDelegateID, CurrentDelegateID: patch.DelegateID,
+		})
+	}
 }
 
 func (h *webHandler) CommentAddressed(w http.ResponseWriter, r *http.Request) {
