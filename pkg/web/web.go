@@ -5,7 +5,7 @@
 
 package web
 
-//go:generate go tool templ generate -lazy
+//go:generate go tool templ generate
 
 import (
 	"crypto/rand"
