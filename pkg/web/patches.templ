@@ -170,18 +170,18 @@ templ patchListPage(d patchListData) {
 				</patch-actions>
 			}
 			<patch-list>
-				<table>
+				<table class="patch-table">
 					<thead>
 						<tr>
 							if d.PC.User != nil {
 								<th class="checkbox"><input type="checkbox" title="Select all" id="select-all"/></th>
 							}
 							if d.User != nil && d.User.ShowIds {
-								<th>
+								<th class="col-id">
 									ID
 								</th>
 							}
-							@sortHeader("Patch", "name", "", d)
+							@sortHeader("Patch", "name", "col-patch", d)
 							<th class="col-series">Series</th>
 							<th class="col-tags">{ strings.Join(d.TagAbbrevs, "/") }</th>
 							<th class="col-checks"><span title="Success / Warning / Fail">S/W/F</span></th>
@@ -260,7 +260,7 @@ templ patchRow(d *patchListData, p *db.Patch) {
 			</button>
 		</td>
 	}
-	<td>
+	<td class="col-patch">
 		<a href={ templ.SafeURL(patchURL(d.Project.Linkname, p.Msgid)) }>
 			{ truncate(p.Name, 100) }
 		</a>

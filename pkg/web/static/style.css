@@ -272,6 +272,16 @@ patch-list table {
 	border-collapse: collapse;
 	width: 100%;
 }
+patch-list .patch-table .checkbox { width: 2em; }
+patch-list .patch-table .col-id { width: 1%; }
+patch-list .patch-table .col-tags,
+patch-list .patch-table .col-checks { width: 5em; }
+patch-list .patch-table .col-date { width: 8em; }
+patch-list .patch-table .col-patch,
+patch-list .patch-table .col-series { max-width: 0; }
+patch-list .patch-table .col-submitter,
+patch-list .patch-table .col-delegate,
+patch-list .patch-table .col-state { width: 1%; max-width: 15vw; }
 patch-list th {
 	padding: 3px 0.5em;
 	border-bottom: 2px solid #ddd;
@@ -305,6 +315,11 @@ patch-list .checkbox {
 	padding: 3px;
 	width: 1.5em;
 	text-align: center;
+}
+
+patch-list td.col-id {
+	white-space: nowrap;
+	word-break: normal;
 }
 
 .col-id > button {
