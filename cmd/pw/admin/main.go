@@ -17,4 +17,5 @@ type CLI struct {
 	Gc           GcCmd           `cmd:"" help:"Garbage collect stale data."`
 	Patch        PatchCmd        `cmd:"" help:"Manage patches."`
 	PatchComment PatchCommentCmd `cmd:"" help:"Manage patch comments."`
+	CoverComment CoverCommentCmd `cmd:"" help:"Manage cover comments."`
 }

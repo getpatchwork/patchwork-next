@@ -170,3 +170,4 @@ assert_contains "$(printf 'n\n' | pw admin patch delete "$extra_patch_id")" "Abo
 pw admin patch delete -f "$extra_patch_id"
 assert_eq 0 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM patch_comment WHERE msgid = '<cleanup-extra-comment@test>';")" "patch deletion cascades to comments"
 pw admin patch-comment delete -f "$pc_id"
+pw admin cover-comment delete -f "$cc_id"
