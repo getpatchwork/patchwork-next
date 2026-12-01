@@ -16,6 +16,7 @@ type CLI struct {
 	Csrf         CSRFCmd         `cmd:"" help:"Manage the CSRF signing key."`
 	Gc           GcCmd           `cmd:"" help:"Garbage collect stale data."`
 	Patch        PatchCmd        `cmd:"" help:"Manage patches."`
+	Cover        CoverCmd        `cmd:"" help:"Manage cover letters."`
 	Series       SeriesCmd       `cmd:"" help:"Manage series."`
 	PatchComment PatchCommentCmd `cmd:"" help:"Manage patch comments."`
 	CoverComment CoverCommentCmd `cmd:"" help:"Manage cover comments."`
