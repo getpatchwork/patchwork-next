@@ -155,6 +155,14 @@ output format. For example, to export from MySQL for import into PostgreSQL:
    $ pw --database-url "mysql://patchwork:secret@localhost/patchwork" \
         db export --dialect=postgres > patchwork-data.sql
 
+.. warning::
+
+   Patchwork 3.x keeps every CI check run reported for a patch, while 4.0 keeps
+   only one check per patch, context and user. The export retains the most
+   recent run of each check and discards the older ones, along with the
+   "check-created" events that reference them. The history of older CI runs is
+   not migrated.
+
 6. Import data into the new database
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
