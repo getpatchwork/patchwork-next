@@ -90,11 +90,6 @@ assert_eq '0|1|0|0' \
 pw admin user create -u throwaway -e throwaway@example.com < <(set_password)
 pw admin user delete -f throwaway
 
-info "db import loads SQL from stdin"
-printf "INSERT INTO auth_token (key, created, user_id) SELECT 'admintoken', datetime('now'), id FROM auth_user WHERE username='admin';\n" |
-	pw db import
-assert_eq 1 "$(db_count auth_token)" "auth_token rows"
-
 section "tags"
 pw admin tag create -n "Smoke-by" -p '^Smoke-by:' -a SM
 assert_contains "$(pw admin tag list)" "Smoke-by" "tag list"

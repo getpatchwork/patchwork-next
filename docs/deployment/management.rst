@@ -56,16 +56,8 @@ transaction to speed up bulk loading.
    SQLite exports use INSERT statements. Identifier quoting matches the target
    dialect. Override this when the target database differs from the source.
 
-``pw db import``
-~~~~~~~~~~~~~~~~
-
-.. program:: pw db import
-
-Import SQL data from stdin into the current database. Used to load data
-previously exported with :program:`pw db export` into a fresh 4.0 database.
-
-For large databases, prefer using the native database client (`psql`, `mysql`,
-`sqlite3`) which streams the input instead of loading it entirely in memory.
+The output is meant to be loaded into a fresh 4.0 database with the native
+database client (`psql`, `mysql` or `sqlite3`).
 
 
 CSRF Signing Key

@@ -32,9 +32,9 @@ upgrade:
     settings to TOML keys.
   - |
     Database migration from Django 3.2 to 4.0 is supported via
-    `pw db export` (reads the old schema) and `pw db import` (loads into
-    the new schema). See the :doc:`/deployment/migration`
-    for the full procedure.
+    `pw db export` (reads the old schema and writes SQL that the native
+    database client loads into the new schema). See the
+    :doc:`/deployment/migration` for the full procedure.
   - |
     Postfix integration has changed from `/etc/aliases` piping to
     `parsemail.sh` to transport maps forwarding to the `pw ingress` SMTP

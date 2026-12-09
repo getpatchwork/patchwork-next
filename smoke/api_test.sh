@@ -24,7 +24,7 @@ db_init
 pw admin project create -n "Smoke" -l smoke -i "$LISTID" -e list@example.com
 pw admin user create -u admin -e admin@example.com --admin < <(set_password)
 # Tokens cannot be created through the admin CLI, so inject one directly.
-pw db import <<EOF
+sqlite3 -init /dev/null "$DB" <<EOF
 INSERT INTO auth_token (key, created, user_id)
 SELECT '$TOKEN', datetime('now'), id
 FROM auth_user WHERE username = 'admin';
