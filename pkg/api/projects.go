@@ -122,7 +122,8 @@ func (h *handler) ListProjects(
 	offset, perPage := input.offsetPage(h.cfg)
 
 	var projects []db.Project
-	if err := sq.OrderExpr("id ASC").Offset(offset).Limit(perPage).Scan(ctx, &projects); err != nil {
+	order := input.orderExpr("project", "project.id ASC", "id", "name", "linkname")
+	if err := sq.OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx, &projects); err != nil {
 		log.Errorf("list projects: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
 	}

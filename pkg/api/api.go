@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -44,6 +45,26 @@ func (p PageParams) offsetPage(cfg *config.Config) (int64, int64) {
 type SearchParams struct {
 	Q     string `query:"q" doc:"Search term"`
 	Order string `query:"order" doc:"Ordering field"`
+}
+
+// orderExpr returns an ORDER BY expression for the requested order: a
+// field name, prefixed with "-" for descending order. Fields that are not
+// listed in fields are ignored and def is returned. Rows with equal values
+// are ordered by id in the same direction to keep pagination stable.
+func (p SearchParams) orderExpr(table, def string, fields ...string) string {
+	field, desc := strings.CutPrefix(p.Order, "-")
+	if !slices.Contains(fields, field) {
+		return def
+	}
+	dir := " ASC"
+	if desc {
+		dir = " DESC"
+	}
+	expr := table + "." + field + dir
+	if field != "id" {
+		expr += ", " + table + ".id" + dir
+	}
+	return expr
 }
 
 // ctxKey is an unexported type used as key for context.WithValue.

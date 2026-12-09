@@ -82,7 +82,8 @@ func (h *handler) ListUsers(
 	offset, perPage := input.offsetPage(h.cfg)
 
 	var users []db.User
-	if err := sq.OrderExpr("id ASC").Offset(offset).Limit(perPage).Scan(ctx, &users); err != nil {
+	order := input.orderExpr("auth_user", "auth_user.id ASC", "id", "username", "email")
+	if err := sq.OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx, &users); err != nil {
 		log.Errorf("list users: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
 	}

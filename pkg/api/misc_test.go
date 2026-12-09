@@ -106,3 +106,16 @@ func TestReadWithoutAuth(t *testing.T) {
 		resp.Body.Close()
 	}
 }
+
+func TestOrderExpr(t *testing.T) {
+	order := func(o string) string {
+		return SearchParams{Order: o}.orderExpr("t", "t.id DESC", "id", "name")
+	}
+	assert.Equal(t, "t.id DESC", order(""))
+	assert.Equal(t, "t.id DESC", order("date"))
+	assert.Equal(t, "t.id DESC", order("name; DROP TABLE t"))
+	assert.Equal(t, "t.id ASC", order("id"))
+	assert.Equal(t, "t.id DESC", order("-id"))
+	assert.Equal(t, "t.name ASC, t.id ASC", order("name"))
+	assert.Equal(t, "t.name DESC, t.id DESC", order("-name"))
+}

@@ -152,3 +152,19 @@ func TestUserUpdateSelf(t *testing.T) {
 	decodeJSON(t, resp, &user)
 	assert.Equal(t, "Updated", user["first_name"])
 }
+
+func TestUserListOrder(t *testing.T) {
+	s := newTestServer(t)
+	a := s.insertUser(t, "alice", "alice@test")
+	b := s.insertUser(t, "bob", "bob@test")
+	token := s.insertToken(t, a)
+
+	for order, first := range map[string]int{"username": a, "-username": b} {
+		resp := s.authRequest(t, "GET", "/api/1.4/users?order="+order, token, nil)
+		require.Equal(t, 200, resp.StatusCode)
+		var users []map[string]any
+		decodeJSON(t, resp, &users)
+		require.Len(t, users, 2)
+		assert.Equal(t, float64(first), users[0]["id"], order)
+	}
+}

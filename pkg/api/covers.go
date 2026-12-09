@@ -65,9 +65,10 @@ func (h *handler) ListCovers(
 	offset, perPage := input.offsetPage(h.cfg)
 
 	var covers []db.Cover
+	order := input.orderExpr("cover", "cover.id DESC", "id", "date", "name")
 	if err := sq.Model(&covers).
 		Relation("Submitter").Relation("Project").
-		OrderExpr("cover.id DESC").Offset(offset).Limit(perPage).Scan(ctx); err != nil {
+		OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx); err != nil {
 		log.Errorf("list covers: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
 	}

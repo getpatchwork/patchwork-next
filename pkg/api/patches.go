@@ -84,21 +84,7 @@ func (h *handler) ListPatches(
 	offset, perPage := input.offsetPage(h.cfg)
 
 	var patches []db.Patch
-	order := "patch.id DESC"
-	switch input.Order {
-	case "date":
-		order = "patch.date ASC, patch.id ASC"
-	case "-date":
-		order = "patch.date DESC, patch.id DESC"
-	case "id":
-		order = "patch.id ASC"
-	case "-id":
-		order = "patch.id DESC"
-	case "name":
-		order = "patch.name ASC, patch.id ASC"
-	case "-name":
-		order = "patch.name DESC, patch.id DESC"
-	}
+	order := input.orderExpr("patch", "patch.id DESC", "id", "date", "name")
 	if err := sq.Model(&patches).
 		Relation("Submitter").Relation("Project").Relation("State").Relation("Delegate").
 		OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx); err != nil {

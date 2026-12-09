@@ -72,8 +72,9 @@ func (h *handler) ListSeries(
 	offset, perPage := input.offsetPage(h.cfg)
 
 	var series []db.Series
+	order := input.orderExpr("series", "series.id DESC", "id", "date", "name")
 	if err := defaultSeriesRelations(sq.Model(&series)).
-		OrderExpr("series.id DESC").Offset(offset).Limit(perPage).Scan(ctx); err != nil {
+		OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx); err != nil {
 		log.Errorf("list series: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
 	}

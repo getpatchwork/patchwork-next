@@ -229,3 +229,19 @@ func TestSeriesPatchesOrder(t *testing.T) {
 		assert.Equal(t, float64(p2), patches[1].(map[string]any)["id"])
 	}
 }
+
+func TestSeriesOrderDate(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	personID := s.insertPerson(t, "test@example.com", "Test Author")
+	newer := s.insertSeries(t, projID, personID, "newer")
+	older := s.insertSeries(t, projID, personID, "older")
+	s.exec(t, `UPDATE series SET date = '2020-01-01' WHERE id = ?`, older)
+
+	items := getList(t, s, "/api/1.4/series?order=date")
+	require.Len(t, items, 2)
+	assert.Equal(t, float64(older), items[0]["id"])
+	items = getList(t, s, "/api/1.4/series?order=-date")
+	require.Len(t, items, 2)
+	assert.Equal(t, float64(newer), items[0]["id"])
+}
