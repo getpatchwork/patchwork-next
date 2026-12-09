@@ -104,6 +104,11 @@ func (h *handler) ListBundles(
 		return nil, huma.Error500InternalServerError("Internal error.")
 	}
 
+	if err := queries.LoadBundlePatches(bundles); err != nil {
+		log.Errorf("load bundle patches: %v", err)
+		return nil, huma.Error500InternalServerError("Internal error.")
+	}
+
 	resp := &ListBundlesOutput{
 		Link: buildLinkHeader(ctx, input.Page, perPage, total),
 		Body: make([]BundleResponse, len(bundles)),

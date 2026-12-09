@@ -386,3 +386,22 @@ func TestBundleDeleteAnonymous(t *testing.T) {
 	resp := s.authRequest(t, "DELETE", "/api/1.4/bundles/1", "", nil)
 	assert.Equal(t, 401, resp.StatusCode)
 }
+
+func TestBundleListPatches(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	userID := s.insertUser(t, "blp", "blp@test")
+	patchID := s.insertPatch(t, projID, "<blp@test>", "listed patch")
+	var bundleID int
+	s.db.NewRaw(`INSERT INTO bundle (owner_id, project_id, name, public)
+		VALUES (?, ?, 'listed', true) RETURNING id`,
+		userID, projID).Scan(context.Background(), &bundleID)
+	s.exec(t, `INSERT INTO bundle_patch (bundle_id, patch_id, "order")
+		VALUES (?, ?, 0)`, bundleID, patchID)
+
+	items := getList(t, s, "/api/1.4/bundles")
+	require.Len(t, items, 1)
+	patches := items[0]["patches"].([]any)
+	require.Len(t, patches, 1)
+	assert.Equal(t, float64(patchID), patches[0].(map[string]any)["id"])
+}
