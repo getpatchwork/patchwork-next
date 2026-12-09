@@ -249,9 +249,11 @@ var customQueries = map[string]string{
 		FROM patchwork_userprofile_maintainer_projects m
 		JOIN patchwork_userprofile up ON up.id = m.userprofile_id`,
 	// Deduplicate checks: Django accumulates duplicates per
-	// (patch, context, user). Keep only the most recent.
+	// (patch, context, user). Keep only the most recent. Django allows
+	// NULL target_url and description, the Go schema does not.
 	"patchwork_check": `SELECT c.id, c.patch_id, c.user_id, c.date,
-		c.state, c.target_url, c.context, c.description
+		c.state, COALESCE(c.target_url, '') AS target_url, c.context,
+		COALESCE(c.description, '') AS description
 		FROM patchwork_check c
 		INNER JOIN (
 			SELECT patch_id, context, user_id, MAX(date) AS max_date
