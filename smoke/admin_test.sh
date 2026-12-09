@@ -66,7 +66,12 @@ assert_eq '0|0|0|0|' \
 pw admin project update other --new-linkname renamed
 assert_eq 1 "$(sqlite3 -init /dev/null "$DB" "SELECT count(*) FROM project WHERE linkname = 'renamed';")" "project rename"
 pw admin project update renamed --new-linkname other
-pw admin project create -n "Throwaway" -l throwaway -i tw.lists.example.com -e tw@example.com
+pw admin project create -n "Throwaway" -l throwaway -i tw.lists.example.com -e tw@example.com \
+	--send-notifications --use-tags --show-dependencies --auto-supersede \
+	--list-archive-url-format 'https://archive.example/%s' --nav-html '<b>Throwaway</b>'
+assert_eq '1|1|1|1|https://archive.example/%s|<b>Throwaway</b>' \
+	"$(sqlite3 -init /dev/null "$DB" 'SELECT send_notifications, use_tags, show_dependencies, auto_supersede, list_archive_url_format, nav_html FROM project WHERE linkname = '\''throwaway'\'';')" \
+	"project create flags"
 pw admin project delete -f throwaway
 
 section "users"

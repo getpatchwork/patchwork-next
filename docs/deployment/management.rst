@@ -252,6 +252,10 @@ Create a new project.
 
    List archive URL.
 
+.. option:: --list-archive-url-format <format>
+
+   List archive URL format string.
+
 .. option:: --subject-match <regex>
 
    Subject filter regex.
@@ -259,6 +263,27 @@ Create a new project.
 .. option:: --commit-url-format <format>
 
    Commit URL format string.
+
+.. option:: --nav-html <html>
+
+   Navigation HTML.
+
+.. option:: --send-notifications, --no-send-notifications
+
+   Enable or disable patch state email notifications (disabled by default).
+
+.. option:: --use-tags, --no-use-tags
+
+   Enable or disable patch tags (disabled by default).
+
+.. option:: --show-dependencies, --no-show-dependencies
+
+   Enable or disable series dependencies (disabled by default).
+
+.. option:: --auto-supersede, --no-auto-supersede
+
+   Enable or disable automatic superseding of older patches (disabled by
+   default).
 
 ``pw admin project update <linkname> ...``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

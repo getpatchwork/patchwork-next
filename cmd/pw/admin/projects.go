@@ -74,16 +74,22 @@ func (c *ProjectShowCmd) Run(ctx context.Context) error {
 }
 
 type ProjectCreateCmd struct {
-	Name           string `required:"" short:"n" help:"Display name."`
-	Linkname       string `required:"" short:"l" help:"URL-safe identifier."`
-	ListID         string `required:"" short:"i" help:"Mailing list ID."`
-	ListEmail      string `required:"" short:"e" help:"Mailing list email."`
-	WebURL         string `name:"web-url" help:"Project website URL."`
-	ScmURL         string `name:"scm-url" help:"Source code management URL."`
-	WebScmURL      string `name:"webscm-url" help:"Web SCM URL."`
-	ListArchiveURL string `name:"list-archive-url" help:"List archive URL."`
-	SubjectMatch   string `name:"subject-match" help:"Subject filter regex."`
-	CommitURL      string `name:"commit-url-format" help:"Commit URL format string."`
+	Name                 string `required:"" short:"n" help:"Display name."`
+	Linkname             string `required:"" short:"l" help:"URL-safe identifier."`
+	ListID               string `required:"" short:"i" help:"Mailing list ID."`
+	ListEmail            string `required:"" short:"e" help:"Mailing list email."`
+	WebURL               string `name:"web-url" help:"Project website URL."`
+	ScmURL               string `name:"scm-url" help:"Source code management URL."`
+	WebScmURL            string `name:"webscm-url" help:"Web SCM URL."`
+	ListArchiveURL       string `name:"list-archive-url" help:"List archive URL."`
+	ListArchiveURLFormat string `name:"list-archive-url-format" help:"List archive URL format string."`
+	SubjectMatch         string `name:"subject-match" help:"Subject filter regex."`
+	CommitURL            string `name:"commit-url-format" help:"Commit URL format string."`
+	NavHTML              string `name:"nav-html" help:"Navigation HTML."`
+	SendNotifications    bool   `name:"send-notifications" negatable:"" help:"Send patch state email notifications."`
+	UseTags              bool   `name:"use-tags" negatable:"" help:"Display patch tags."`
+	ShowDependencies     bool   `name:"show-dependencies" negatable:"" help:"Display series dependencies."`
+	AutoSupersede        bool   `name:"auto-supersede" negatable:"" help:"Automatically supersede earlier patches."`
 }
 
 func (c *ProjectCreateCmd) Run(ctx context.Context) error {
@@ -94,16 +100,22 @@ func (c *ProjectCreateCmd) Run(ctx context.Context) error {
 	defer q.Rollback()
 
 	project := db.Project{
-		Name:            c.Name,
-		Linkname:        c.Linkname,
-		Listid:          c.ListID,
-		Listemail:       c.ListEmail,
-		WebURL:          c.WebURL,
-		ScmURL:          c.ScmURL,
-		WebScmURL:       c.WebScmURL,
-		ListArchiveURL:  c.ListArchiveURL,
-		SubjectMatch:    c.SubjectMatch,
-		CommitURLFormat: c.CommitURL,
+		Name:                 c.Name,
+		Linkname:             c.Linkname,
+		Listid:               c.ListID,
+		Listemail:            c.ListEmail,
+		WebURL:               c.WebURL,
+		ScmURL:               c.ScmURL,
+		WebScmURL:            c.WebScmURL,
+		ListArchiveURL:       c.ListArchiveURL,
+		ListArchiveURLFormat: c.ListArchiveURLFormat,
+		SubjectMatch:         c.SubjectMatch,
+		CommitURLFormat:      c.CommitURL,
+		NavHTML:              c.NavHTML,
+		SendNotifications:    c.SendNotifications,
+		UseTags:              c.UseTags,
+		ShowDependencies:     c.ShowDependencies,
+		AutoSupersede:        c.AutoSupersede,
 	}
 
 	err = q.Insert(&project)
