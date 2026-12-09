@@ -303,6 +303,8 @@ func defaultSeriesRelations(q *bun.SelectQuery) *bun.SelectQuery {
 		Relation("SeriesDependants").
 		Relation("NextSeries").
 		Relation("CoverLetter", db.WithColumns("id", "msgid", "date", "name")).
-		Relation("Patches", db.WithColumns("id", "msgid", "date", "name", "series_id")).
-		Relation("Patches", db.WithColumns("id", "msgid", "date", "name", "series_id"))
+		Relation("Patches", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Column("id", "msgid", "date", "name", "series_id").
+				OrderExpr("number ASC")
+		})
 }

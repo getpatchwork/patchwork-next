@@ -208,3 +208,24 @@ func TestSeriesUpdateMetadata(t *testing.T) {
 	require.True(t, ok, "metadata not an object")
 	assert.Equal(t, "value", meta["key"])
 }
+
+func TestSeriesPatchesOrder(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	personID := s.insertPerson(t, "spo@test", "SPO")
+	seriesID := s.insertSeries(t, projID, personID, "ordered")
+	p2 := s.insertPatch(t, projID, "<spo2@test>", "second")
+	p1 := s.insertPatch(t, projID, "<spo1@test>", "first")
+	s.exec(t, `UPDATE patch SET series_id = ?, number = 2 WHERE id = ?`, seriesID, p2)
+	s.exec(t, `UPDATE patch SET series_id = ?, number = 1 WHERE id = ?`, seriesID, p1)
+
+	for _, sr := range []map[string]any{
+		getOne(t, s, fmt.Sprintf("/api/1.4/series/%d", seriesID)),
+		getList(t, s, "/api/1.4/series")[0],
+	} {
+		patches := sr["patches"].([]any)
+		require.Len(t, patches, 2)
+		assert.Equal(t, float64(p1), patches[0].(map[string]any)["id"])
+		assert.Equal(t, float64(p2), patches[1].(map[string]any)["id"])
+	}
+}
