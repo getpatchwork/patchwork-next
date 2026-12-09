@@ -88,6 +88,30 @@ func appendColumns(b []byte, cols []string, d schema.Dialect) []byte {
 	return b
 }
 
+// ExportOptions holds the optional settings of Export.
+type ExportOptions struct {
+	// Dialect is the target SQL dialect: "postgres", "mysql" or "sqlite".
+	// Empty or "auto" uses the dialect of the source database.
+	Dialect string
+	// Progress receives human readable progress messages. Nil discards
+	// them.
+	Progress io.Writer
+	// Verbose also writes the source queries to Progress.
+	Verbose bool
+}
+
+type exporter struct {
+	db       *bun.DB
+	w        io.Writer
+	d        schema.Dialect
+	progress io.Writer
+	verbose  bool
+}
+
+func (e *exporter) logf(format string, args ...any) {
+	fmt.Fprintf(e.progress, format+"\n", args...)
+}
+
 // Export reads data from a Django patchwork database and writes SQL
 // statements to w, using the Go schema table and column names. The
 // target dialect is auto-detected from the database connection unless
@@ -95,12 +119,25 @@ func appendColumns(b []byte, cols []string, d schema.Dialect) []byte {
 // and SQLite exports use INSERT statements with proper identifier
 // quoting. The output can be imported into a fresh database initialized
 // with "pw db sync". All patchwork 3.x schema variations are supported.
-func Export(ctx context.Context, database *bun.DB, w io.Writer, target string) error {
+func Export(ctx context.Context, database *bun.DB, w io.Writer, opts ExportOptions) error {
 	if !hasDjangoMigrations(ctx, database) {
 		return fmt.Errorf("not a Django database (django_migrations table not found)")
 	}
 
-	d := resolveDialect(database, target)
+	e := &exporter{
+		db:       database,
+		w:        w,
+		d:        resolveDialect(database, opts.Dialect),
+		progress: opts.Progress,
+		verbose:  opts.Verbose,
+	}
+	if e.progress == nil {
+		e.progress = io.Discard
+	}
+	d := e.d
+
+	start := time.Now()
+	e.logf("exporting %d tables using %s dialect", len(exportTables), d.Name())
 
 	fmt.Fprint(w, "BEGIN;\n")
 	writeDisableConstraints(w, d)
@@ -113,20 +150,18 @@ func Export(ctx context.Context, database *bun.DB, w io.Writer, target string) e
 		_, _ = w.Write(stmt)
 	}
 
-	writeRows := func(ctx context.Context, database *bun.DB, w io.Writer, srcTable, dstTable string) error {
-		return exportTableRows(ctx, database, w, srcTable, dstTable, d)
-	}
+	writeRows := e.exportTableRows
 	if d.Name() == dialect.PG {
-		writeRows = func(ctx context.Context, database *bun.DB, w io.Writer, srcTable, dstTable string) error {
-			return copyTableRows(ctx, database, w, srcTable, dstTable, d)
-		}
+		writeRows = e.copyTableRows
 	}
 
 	for _, t := range exportTables {
 		if t.optional && !tableExists(ctx, database, t.srcName) {
+			e.logf("%s: skipped, source table %s not found", t.dstName, t.srcName)
 			continue
 		}
-		if err := writeRows(ctx, database, w, t.srcName, t.dstName); err != nil {
+		e.logf("%s: exporting from %s", t.dstName, t.srcName)
+		if err := writeRows(ctx, t.srcName, t.dstName); err != nil {
 			return fmt.Errorf("export %s: %w", t.dstName, err)
 		}
 	}
@@ -134,6 +169,7 @@ func Export(ctx context.Context, database *bun.DB, w io.Writer, target string) e
 	writeResetSequences(w, d)
 	writeEnableConstraints(w, d)
 	fmt.Fprint(w, "COMMIT;\n")
+	e.logf("export completed in %s", time.Since(start).Round(time.Millisecond))
 	return nil
 }
 
@@ -199,6 +235,13 @@ func tableExists(ctx context.Context, database *bun.DB, name string) bool {
 }
 
 const batchSize = 100
+
+// progressInterval is the number of rows between progress messages.
+const progressInterval = 10000
+
+func (e *exporter) logRowsDone(dstTable string, n int, start time.Time) {
+	e.logf("%s: %d rows exported in %s", dstTable, n, time.Since(start).Round(time.Millisecond))
+}
 
 // dstColumns lists the expected columns for each destination table. When
 // the source table has fewer columns (older Django schema), missing
@@ -367,12 +410,19 @@ func columnDefault(col string) string {
 	}
 }
 
-func scanRows(ctx context.Context, database *bun.DB, srcTable, dstTable string) (*sql.Rows, []string, error) {
-	query := buildQuery(ctx, database, srcTable, dstTable)
+func (e *exporter) scanRows(ctx context.Context, srcTable, dstTable string) (*sql.Rows, []string, error) {
+	query := buildQuery(ctx, e.db, srcTable, dstTable)
+	if e.verbose {
+		e.logf("%s: %s", dstTable, query)
+	}
 
-	rows, err := database.QueryContext(ctx, query)
+	start := time.Now()
+	rows, err := e.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, nil, err
+	}
+	if e.verbose {
+		e.logf("%s: query executed in %s", dstTable, time.Since(start).Round(time.Millisecond))
 	}
 
 	cols, err := rows.Columns()
@@ -383,8 +433,9 @@ func scanRows(ctx context.Context, database *bun.DB, srcTable, dstTable string) 
 	return rows, cols, nil
 }
 
-func exportTableRows(ctx context.Context, database *bun.DB, w io.Writer, srcTable, dstTable string, d schema.Dialect) error {
-	rows, cols, err := scanRows(ctx, database, srcTable, dstTable)
+func (e *exporter) exportTableRows(ctx context.Context, srcTable, dstTable string) error {
+	w, d := e.w, e.d
+	rows, cols, err := e.scanRows(ctx, srcTable, dstTable)
 	if err != nil {
 		return err
 	}
@@ -407,10 +458,14 @@ func exportTableRows(ctx context.Context, database *bun.DB, w io.Writer, srcTabl
 	header = appendColumns(header, cols, d)
 	header = append(header, ") VALUES\n"...)
 
+	start := time.Now()
 	n := 0
 	for rows.Next() {
 		if err := rows.Scan(ptrs...); err != nil {
 			return err
+		}
+		if n > 0 && n%progressInterval == 0 {
+			e.logf("%s: %d rows", dstTable, n)
 		}
 		if n%batchSize == 0 {
 			if n > 0 {
@@ -426,7 +481,11 @@ func exportTableRows(ctx context.Context, database *bun.DB, w io.Writer, srcTabl
 	if n > 0 {
 		fmt.Fprint(w, ";\n")
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	e.logRowsDone(dstTable, n, start)
+	return nil
 }
 
 func appendValues(b []byte, vals []any, d schema.Dialect) []byte {
@@ -486,8 +545,9 @@ func appendValue(b []byte, v any, d schema.Dialect) []byte {
 	}
 }
 
-func copyTableRows(ctx context.Context, database *bun.DB, w io.Writer, srcTable, dstTable string, d schema.Dialect) error {
-	rows, cols, err := scanRows(ctx, database, srcTable, dstTable)
+func (e *exporter) copyTableRows(ctx context.Context, srcTable, dstTable string) error {
+	w, d := e.w, e.d
+	rows, cols, err := e.scanRows(ctx, srcTable, dstTable)
 	if err != nil {
 		return err
 	}
@@ -511,14 +571,24 @@ func copyTableRows(ctx context.Context, database *bun.DB, w io.Writer, srcTable,
 	header = append(header, ") FROM stdin;\n"...)
 	_, _ = w.Write(header)
 
+	start := time.Now()
+	n := 0
 	for rows.Next() {
 		if err := rows.Scan(ptrs...); err != nil {
 			return err
 		}
 		fmt.Fprintln(w, formatCopyRow(vals))
+		n++
+		if n%progressInterval == 0 {
+			e.logf("%s: %d rows", dstTable, n)
+		}
 	}
 	fmt.Fprint(w, "\\.\n")
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	e.logRowsDone(dstTable, n, start)
+	return nil
 }
 
 func formatCopyRow(vals []any) string {

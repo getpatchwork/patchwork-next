@@ -15,8 +15,13 @@ import (
 
 type ExportCmd struct {
 	Dialect string `help:"Target dialect. Detected from the database URL by default." enum:"auto,postgres,mysql,sqlite" default:"auto"`
+	Verbose bool   `short:"v" help:"Also print source queries on stderr."`
 }
 
 func (c *ExportCmd) Run(ctx context.Context) error {
-	return db.Export(ctx, pw.GetDB(ctx), os.Stdout, c.Dialect)
+	return db.Export(ctx, pw.GetDB(ctx), os.Stdout, db.ExportOptions{
+		Dialect:  c.Dialect,
+		Progress: os.Stderr,
+		Verbose:  c.Verbose,
+	})
 }

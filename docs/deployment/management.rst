@@ -56,6 +56,10 @@ transaction to speed up bulk loading.
    SQLite exports use INSERT statements. Identifier quoting matches the target
    dialect. Override this when the target database differs from the source.
 
+.. option:: -v, --verbose
+
+   Also print the source database queries and their execution time on stderr.
+
 The output is meant to be loaded into a fresh 4.0 database with the native
 database client (`psql`, `mysql` or `sqlite3`).
 

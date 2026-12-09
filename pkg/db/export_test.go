@@ -8,6 +8,7 @@ package db
 import (
 	"bytes"
 	"context"
+	"io"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -39,7 +40,8 @@ func exportChecks(t *testing.T, rows string) string {
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
-	err = exportTableRows(ctx, database, &buf, "patchwork_check", "ci_check", sqlitedialect.New())
+	e := &exporter{db: database, w: &buf, d: sqlitedialect.New(), progress: io.Discard}
+	err = e.exportTableRows(ctx, "patchwork_check", "ci_check")
 	require.NoError(t, err)
 	return buf.String()
 }
