@@ -194,6 +194,28 @@ Settings Reference
 
    Sender email address for outgoing notifications.
 
+.. confval:: [smtp].disabled
+   :type: bool
+   :default: `false`
+
+   Do not send any email. Only the recipient and subject of each message are
+   logged. Takes precedence over :confval:`[smtp].directory`.
+
+.. confval:: [smtp].directory
+   :type: string
+   :default: `""`
+
+   Write outgoing email to this directory instead of sending it through the
+   SMTP server. Messages are stored in Maildir format (in the `new`
+   subdirectory) and can be read with any mail client that supports it, for
+   example ``mutt -f /var/lib/patchwork/outbox``. The directory is created if
+   it does not exist. This is useful on staging instances to inspect
+   notifications without delivering them.
+
+   Only :program:`pw http` sends email. With the provided systemd unit, only
+   `/var/lib/patchwork` is writable: use a directory below it or add a
+   ``ReadWritePaths=`` override.
+
 .. confval:: [webhook].blocked-cidrs
    :type: list of CIDR
    :default: see below

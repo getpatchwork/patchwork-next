@@ -47,6 +47,10 @@ func SendEmail(cfg *config.SMTPConfig, to, subject, body string, extraHeaders ma
 		h.Set(k, v)
 	}
 
+	if cfg.Directory != "" {
+		h.Set("Delivered-To", rcpt.Address)
+	}
+
 	var buf bytes.Buffer
 	w, err := mail.CreateSingleInlineWriter(&buf, h)
 	if err != nil {
@@ -58,6 +62,11 @@ func SendEmail(cfg *config.SMTPConfig, to, subject, body string, extraHeaders ma
 	}
 	if err = w.Close(); err != nil {
 		return fmt.Errorf("body close: %w", err)
+	}
+
+	if cfg.Directory != "" {
+		log.Infof("writing email to=%s subject=%q", to, subject)
+		return writeMaildir(cfg.Directory, buf.Bytes())
 	}
 
 	log.Infof("sending email to=%s subject=%q", to, subject)

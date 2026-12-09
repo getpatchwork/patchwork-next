@@ -15,6 +15,10 @@ features:
     endpoints that receive HTTP POST requests when events occur (patch created,
     state changed, check created, etc.). Payloads are signed with HMAC-SHA256
     when a secret is configured.
+  - |
+    Outgoing email can be written to a local Maildir instead of being sent,
+    with the `[smtp] directory` setting. This replaces the Django file-based
+    email backend and allows inspecting notifications on staging instances.
 api:
   - |
     The XML-RPC API has been removed. The REST API is the only supported

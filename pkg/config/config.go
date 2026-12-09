@@ -60,6 +60,7 @@ type SMTPConfig struct {
 	Password   string `help:"SMTP authentication password."`
 	From       string `help:"Sender email address for outgoing mail." default:"patchwork@localhost"`
 	Disabled   bool   `help:"Do not send email." default:"false"`
+	Directory  string `help:"Write outgoing email to this Maildir instead of sending it." type:"path"`
 }
 
 const commonDescription = `

@@ -79,6 +79,8 @@ Configuration Mapping
      - `[database] url`
    * - `NOTIFICATION_FROM_EMAIL`
      - `[smtp] from`
+   * - `EMAIL_BACKEND` (file-based) and `EMAIL_FILE_PATH`
+     - `[smtp] directory`
    * - `DEFAULT_ITEMS_PER_PAGE`
      - built-in default (30)
    * - `ENABLE_REST_API`
@@ -124,6 +126,14 @@ Point `[database] url` at a **new, empty** database:
 
    [database]
    url = "postgres://patchwork:secret@localhost/patchwork_v4"
+
+On a staging instance, set `[smtp] directory` to keep notifications in a local
+Maildir instead of delivering them to real users:
+
+.. code-block:: toml
+
+   [smtp]
+   directory = "/var/lib/patchwork/outbox"
 
 4. Initialize the new database
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
