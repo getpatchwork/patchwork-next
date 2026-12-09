@@ -225,17 +225,6 @@ var dstColumns = map[string][]string{
 	},
 }
 
-// latestCheck matches the most recent check "c" per (patch, context,
-// user). Checks with the same date are ordered by id so that exactly one
-// row is kept.
-const latestCheck = `NOT EXISTS (
-	SELECT 1 FROM patchwork_check n
-	WHERE n.patch_id = c.patch_id
-		AND n.context = c.context
-		AND COALESCE(n.user_id, 0) = COALESCE(c.user_id, 0)
-		AND (n.date > c.date OR (n.date = c.date AND n.id > c.id))
-)`
-
 // customQueries provide hand-written SELECT queries for tables where
 // the Django schema differs structurally from the Go schema (column
 // renames, joins, deduplication). Placeholders {column} are resolved
@@ -266,8 +255,18 @@ var customQueries = map[string]string{
 		c.state, COALESCE(c.target_url, '') AS target_url, c.context,
 		COALESCE(c.description, '') AS description
 		FROM patchwork_check c
-		WHERE ` + latestCheck,
-	// Drop events that reference deduplicated checks.
+		WHERE NOT EXISTS (
+			SELECT 1 FROM patchwork_check n
+			WHERE n.patch_id = c.patch_id
+				AND n.context = c.context
+				AND COALESCE(n.user_id, 0) = COALESCE(c.user_id, 0)
+				AND (n.date > c.date OR (n.date = c.date AND n.id > c.id))
+		)`,
+	// Drop events that reference deduplicated checks, i.e. checks for
+	// which a more recent one exists. Events without a check never match
+	// c.id and are kept. Do not use "IS NULL OR IN (latest checks)": the
+	// OR prevents the planner from using a join and the subquery result
+	// ends up being scanned linearly for every event.
 	"patchwork_event": `SELECT e.id, e.project_id, e.category, e.date,
 		e.actor_id, e.patch_id, e.series_id, e.cover_id,
 		e.previous_state_id, e.current_state_id,
@@ -277,9 +276,13 @@ var customQueries = map[string]string{
 		{cover_comment_id},
 		{patch_comment_id}
 		FROM patchwork_event e
-		WHERE e.created_check_id IS NULL
-		   OR e.created_check_id IN (
-			SELECT c.id FROM patchwork_check c WHERE ` + latestCheck + `
+		WHERE NOT EXISTS (
+			SELECT 1 FROM patchwork_check c
+			JOIN patchwork_check n ON n.patch_id = c.patch_id
+				AND n.context = c.context
+				AND COALESCE(n.user_id, 0) = COALESCE(c.user_id, 0)
+				AND (n.date > c.date OR (n.date = c.date AND n.id > c.id))
+			WHERE c.id = e.created_check_id
 		)`,
 }
 
