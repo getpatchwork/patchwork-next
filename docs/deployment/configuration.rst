@@ -70,8 +70,10 @@ Settings Reference
    :default: `30d`
 
    Maximum age of events to keep. Events older than this are deleted when
-   running :program:`pw admin gc`. Accepts duration suffixes: `s`, `m`, `h`,
-   `d` (days) and `w` (weeks). Set to `0s` to disable event purging.
+   running :program:`pw admin gc`. :program:`pw db export` only exports events
+   that are at most this old relative to the most recent event. Accepts
+   duration suffixes: `s`, `m`, `h`, `d` (days) and `w` (weeks). Set to `0s`
+   to disable event purging.
 
 .. confval:: [database].log-queries
    :type: bool

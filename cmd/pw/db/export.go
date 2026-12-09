@@ -20,8 +20,9 @@ type ExportCmd struct {
 
 func (c *ExportCmd) Run(ctx context.Context) error {
 	return db.Export(ctx, pw.GetDB(ctx), os.Stdout, db.ExportOptions{
-		Dialect:  c.Dialect,
-		Progress: os.Stderr,
-		Verbose:  c.Verbose,
+		Dialect:     c.Dialect,
+		EventMaxAge: pw.GetConfig(ctx).Database.EventMaxAge.Duration(),
+		Progress:    os.Stderr,
+		Verbose:     c.Verbose,
 	})
 }

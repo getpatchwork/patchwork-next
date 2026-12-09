@@ -60,6 +60,10 @@ transaction to speed up bulk loading.
 
    Also print the source database queries and their execution time on stderr.
 
+Only the events from the last :confval:`[database].event-max-age`, counted
+from the most recent event, are exported. Older events would be deleted by the
+next :program:`pw admin gc` run anyway. Set it to `0s` to export all events.
+
 The output is meant to be loaded into a fresh 4.0 database with the native
 database client (`psql`, `mysql` or `sqlite3`).
 

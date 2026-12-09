@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -93,6 +94,9 @@ type ExportOptions struct {
 	// Dialect is the target SQL dialect: "postgres", "mysql" or "sqlite".
 	// Empty or "auto" uses the dialect of the source database.
 	Dialect string
+	// EventMaxAge limits exported events to those at most that old
+	// relative to the most recent event. Zero exports all events.
+	EventMaxAge time.Duration
 	// Progress receives human readable progress messages. Nil discards
 	// them.
 	Progress io.Writer
@@ -155,13 +159,24 @@ func Export(ctx context.Context, database *bun.DB, w io.Writer, opts ExportOptio
 		writeRows = e.copyTableRows
 	}
 
+	cutoff, err := eventCutoff(ctx, database, opts.EventMaxAge)
+	if err != nil {
+		return fmt.Errorf("event cutoff: %w", err)
+	}
+
 	for _, t := range exportTables {
 		if t.optional && !tableExists(ctx, database, t.srcName) {
 			e.logf("%s: skipped, source table %s not found", t.dstName, t.srcName)
 			continue
 		}
-		e.logf("%s: exporting from %s", t.dstName, t.srcName)
-		if err := writeRows(ctx, t.srcName, t.dstName); err != nil {
+		var args []any
+		if t.srcName == "patchwork_event" {
+			args = append(args, cutoff)
+			e.logf("%s: exporting from %s (cutoff %s)", t.dstName, t.srcName, cutoff)
+		} else {
+			e.logf("%s: exporting from %s", t.dstName, t.srcName)
+		}
+		if err := writeRows(ctx, t.srcName, t.dstName, args...); err != nil {
 			return fmt.Errorf("export %s: %w", t.dstName, err)
 		}
 	}
@@ -214,6 +229,28 @@ BEGIN
 END
 $$;
 `)
+}
+
+// eventCutoff returns the date of the most recent event minus maxAge.
+// The zero time is returned if maxAge is zero or if there are no events.
+func eventCutoff(ctx context.Context, database *bun.DB, maxAge time.Duration) (time.Time, error) {
+	if maxAge <= 0 {
+		return time.Time{}, nil
+	}
+	var last sql.NullTime
+	err := database.NewSelect().
+		TableExpr("patchwork_event").
+		Column("date").
+		OrderExpr("date DESC").
+		Limit(1).
+		Scan(ctx, &last)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, nil
+	}
+	if err != nil || !last.Valid {
+		return time.Time{}, err
+	}
+	return last.Time.Add(-maxAge), nil
 }
 
 func hasDjangoMigrations(ctx context.Context, database *bun.DB) bool {
@@ -319,7 +356,8 @@ var customQueries = map[string]string{
 		{cover_comment_id},
 		{patch_comment_id}
 		FROM patchwork_event e
-		WHERE NOT EXISTS (
+		WHERE e.date >= ?
+		AND NOT EXISTS (
 			SELECT 1 FROM patchwork_check c
 			JOIN patchwork_check n ON n.patch_id = c.patch_id
 				AND n.context = c.context
@@ -410,14 +448,14 @@ func columnDefault(col string) string {
 	}
 }
 
-func (e *exporter) scanRows(ctx context.Context, srcTable, dstTable string) (*sql.Rows, []string, error) {
+func (e *exporter) scanRows(ctx context.Context, srcTable, dstTable string, args ...any) (*sql.Rows, []string, error) {
 	query := buildQuery(ctx, e.db, srcTable, dstTable)
 	if e.verbose {
 		e.logf("%s: %s", dstTable, query)
 	}
 
 	start := time.Now()
-	rows, err := e.db.QueryContext(ctx, query)
+	rows, err := e.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -433,9 +471,9 @@ func (e *exporter) scanRows(ctx context.Context, srcTable, dstTable string) (*sq
 	return rows, cols, nil
 }
 
-func (e *exporter) exportTableRows(ctx context.Context, srcTable, dstTable string) error {
+func (e *exporter) exportTableRows(ctx context.Context, srcTable, dstTable string, args ...any) error {
 	w, d := e.w, e.d
-	rows, cols, err := e.scanRows(ctx, srcTable, dstTable)
+	rows, cols, err := e.scanRows(ctx, srcTable, dstTable, args...)
 	if err != nil {
 		return err
 	}
@@ -545,9 +583,9 @@ func appendValue(b []byte, v any, d schema.Dialect) []byte {
 	}
 }
 
-func (e *exporter) copyTableRows(ctx context.Context, srcTable, dstTable string) error {
+func (e *exporter) copyTableRows(ctx context.Context, srcTable, dstTable string, args ...any) error {
 	w, d := e.w, e.d
-	rows, cols, err := e.scanRows(ctx, srcTable, dstTable)
+	rows, cols, err := e.scanRows(ctx, srcTable, dstTable, args...)
 	if err != nil {
 		return err
 	}

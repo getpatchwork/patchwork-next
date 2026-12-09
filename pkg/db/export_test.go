@@ -10,6 +10,7 @@ import (
 	"context"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -63,4 +64,57 @@ func TestExportCheckDedupTiedDates(t *testing.T) {
 	assert.NotContains(t, out, `'anon'`)
 	assert.Contains(t, out, `'newest'`)
 	assert.Contains(t, out, `'anon newest'`)
+}
+
+func TestExportEvents(t *testing.T) {
+	ctx := context.Background()
+
+	var cfg config.Config
+	cfg.Database.URL = "sqlite://:memory:"
+	database, err := Open(&cfg)
+	require.NoError(t, err)
+	t.Cleanup(func() { database.Close() })
+
+	_, err = database.ExecContext(ctx, `CREATE TABLE patchwork_check (
+		id INTEGER PRIMARY KEY, patch_id INTEGER, user_id INTEGER,
+		date TIMESTAMP, state INTEGER, target_url TEXT, context TEXT,
+		description TEXT)`)
+	require.NoError(t, err)
+	_, err = database.ExecContext(ctx, `INSERT INTO patchwork_check
+		(id, patch_id, user_id, date, state, target_url, context, description)
+		VALUES
+		(1, 1, 1, '2020-03-01 00:00:00', 1, 'u', 'ci', 'old'),
+		(2, 1, 1, '2020-03-02 00:00:00', 1, 'u', 'ci', 'new')`)
+	require.NoError(t, err)
+
+	_, err = database.ExecContext(ctx, `CREATE TABLE patchwork_event (
+		id INTEGER PRIMARY KEY, project_id INTEGER, category TEXT,
+		date TIMESTAMP, actor_id INTEGER, patch_id INTEGER,
+		series_id INTEGER, cover_id INTEGER,
+		previous_state_id INTEGER, current_state_id INTEGER,
+		previous_delegate_id INTEGER, current_delegate_id INTEGER,
+		previous_relation_id INTEGER, current_relation_id INTEGER,
+		created_check_id INTEGER)`)
+	require.NoError(t, err)
+	_, err = database.ExecContext(ctx, `INSERT INTO patchwork_event
+		(id, category, date, created_check_id) VALUES
+		(1, 'too-old', '2020-01-01 00:00:00', NULL),
+		(2, 'recent', '2020-03-01 00:00:00', NULL),
+		(3, 'dup-check', '2020-03-01 00:00:00', 1),
+		(4, 'latest-check', '2020-03-02 00:00:00', 2)`)
+	require.NoError(t, err)
+
+	cutoff, err := eventCutoff(ctx, database, 30*24*time.Hour)
+	require.NoError(t, err)
+	assert.Equal(t, time.Date(2020, 2, 1, 0, 0, 0, 0, time.UTC), cutoff.UTC())
+
+	var buf bytes.Buffer
+	e := &exporter{db: database, w: &buf, d: sqlitedialect.New(), progress: io.Discard}
+	err = e.exportTableRows(ctx, "patchwork_event", "event", cutoff)
+	require.NoError(t, err)
+	out := buf.String()
+	assert.NotContains(t, out, `'too-old'`)
+	assert.NotContains(t, out, `'dup-check'`)
+	assert.Contains(t, out, `'recent'`)
+	assert.Contains(t, out, `'latest-check'`)
 }
