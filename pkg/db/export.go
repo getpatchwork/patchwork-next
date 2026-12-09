@@ -225,6 +225,17 @@ var dstColumns = map[string][]string{
 	},
 }
 
+// latestCheck matches the most recent check "c" per (patch, context,
+// user). Checks with the same date are ordered by id so that exactly one
+// row is kept.
+const latestCheck = `NOT EXISTS (
+	SELECT 1 FROM patchwork_check n
+	WHERE n.patch_id = c.patch_id
+		AND n.context = c.context
+		AND COALESCE(n.user_id, 0) = COALESCE(c.user_id, 0)
+		AND (n.date > c.date OR (n.date = c.date AND n.id > c.id))
+)`
+
 // customQueries provide hand-written SELECT queries for tables where
 // the Django schema differs structurally from the Go schema (column
 // renames, joins, deduplication). Placeholders {column} are resolved
@@ -255,14 +266,7 @@ var customQueries = map[string]string{
 		c.state, COALESCE(c.target_url, '') AS target_url, c.context,
 		COALESCE(c.description, '') AS description
 		FROM patchwork_check c
-		INNER JOIN (
-			SELECT patch_id, context, user_id, MAX(date) AS max_date
-			FROM patchwork_check
-			GROUP BY patch_id, context, user_id
-		) latest ON c.patch_id = latest.patch_id
-			AND c.context = latest.context
-			AND COALESCE(c.user_id, 0) = COALESCE(latest.user_id, 0)
-			AND c.date = latest.max_date`,
+		WHERE ` + latestCheck,
 	// Drop events that reference deduplicated checks.
 	"patchwork_event": `SELECT e.id, e.project_id, e.category, e.date,
 		e.actor_id, e.patch_id, e.series_id, e.cover_id,
@@ -275,15 +279,7 @@ var customQueries = map[string]string{
 		FROM patchwork_event e
 		WHERE e.created_check_id IS NULL
 		   OR e.created_check_id IN (
-			SELECT c.id FROM patchwork_check c
-			INNER JOIN (
-				SELECT patch_id, context, user_id, MAX(date) AS max_date
-				FROM patchwork_check
-				GROUP BY patch_id, context, user_id
-			) latest ON c.patch_id = latest.patch_id
-				AND c.context = latest.context
-				AND COALESCE(c.user_id, 0) = COALESCE(latest.user_id, 0)
-				AND c.date = latest.max_date
+			SELECT c.id FROM patchwork_check c WHERE ` + latestCheck + `
 		)`,
 }
 

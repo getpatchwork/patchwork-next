@@ -48,3 +48,17 @@ func TestExportCheckNullFields(t *testing.T) {
 	out := exportChecks(t, `(1, 1, 1, '2020-01-01', 1, NULL, 'ci', NULL)`)
 	assert.Contains(t, out, `(1, 1, 1, '2020-01-01', 1, '', 'ci', '')`)
 }
+
+func TestExportCheckDedupTiedDates(t *testing.T) {
+	out := exportChecks(t, `
+		(1, 1, 1, '2020-01-01', 1, 'u', 'ci', 'old'),
+		(2, 1, 1, '2020-01-02', 1, 'u', 'ci', 'tied'),
+		(3, 1, 1, '2020-01-02', 1, 'u', 'ci', 'newest'),
+		(4, 1, NULL, '2020-01-02', 1, 'u', 'ci', 'anon'),
+		(5, 1, NULL, '2020-01-02', 1, 'u', 'ci', 'anon newest')`)
+	assert.NotContains(t, out, `'old'`)
+	assert.NotContains(t, out, `'tied'`)
+	assert.NotContains(t, out, `'anon'`)
+	assert.Contains(t, out, `'newest'`)
+	assert.Contains(t, out, `'anon newest'`)
+}
