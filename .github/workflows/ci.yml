@@ -31,6 +31,7 @@ jobs:
           set -xe
           sudo add-apt-repository -y ppa:git-core/ppa
           sudo apt-get install --no-install-recommends -qy git-email libemail-valid-perl libmailtools-perl
+          pipx install git-pw
           make test
 
   lint:
