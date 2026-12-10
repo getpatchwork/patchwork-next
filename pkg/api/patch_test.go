@@ -446,3 +446,17 @@ func TestPatchMboxSeriesDeps(t *testing.T) {
 	status, _ = read(fmt.Sprintf("/api/1.4/patches/%d/mbox?series=99999", p2))
 	assert.Equal(t, 404, status)
 }
+
+func TestPatchRaw(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<raw@test>", "raw patch")
+
+	resp := s.get(t, fmt.Sprintf("/api/1.4/patches/%d/raw", patchID))
+	defer resp.Body.Close()
+	require.Equal(t, 200, resp.StatusCode)
+	assert.Contains(t, resp.Header.Get("Content-Disposition"), "filename=")
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	assert.Contains(t, string(body), "+new")
+}

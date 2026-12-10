@@ -276,6 +276,7 @@ func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus) chi.Router
 		registerEventRoutes(api, h, prefix, mw)
 
 		r.Get(prefix+"/patches/{id}/mbox", h.patchMbox)
+		r.Get(prefix+"/patches/{id}/raw", h.patchRaw)
 		r.Get(prefix+"/covers/{id}/mbox", h.coverMbox)
 		r.Get(prefix+"/series/{id}/mbox", h.seriesMbox)
 		r.Get(prefix+"/bundles/{id}/mbox", h.bundleMbox)

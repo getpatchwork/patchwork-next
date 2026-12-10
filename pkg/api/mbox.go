@@ -64,6 +64,30 @@ func (h *handler) patchMbox(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *handler) patchRaw(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	q := db.GetQueries(ctx)
+	id, err := strconv.Atoi(chi.URLParam(r, "id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	var patch db.Patch
+	if err := q.Select(&patch).
+		Column("diff", "name").
+		Where("id = ?", id).Scan(ctx); err != nil || patch.Diff == nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/x-patch; charset=utf-8")
+	w.Header().Set("Content-Disposition",
+		fmt.Sprintf("attachment; filename=%s.diff",
+			mbox.SanitizeFilename(patch.Name)))
+	_, _ = w.Write([]byte(*patch.Diff))
+}
+
 func (h *handler) coverMbox(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	q := db.GetQueries(ctx)
