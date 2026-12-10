@@ -245,3 +245,19 @@ func TestSeriesOrderDate(t *testing.T) {
 	require.Len(t, items, 2)
 	assert.Equal(t, float64(newer), items[0]["id"])
 }
+
+func TestSeriesFilterSubmitterEmail(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	personID := s.insertPerson(t, "ssfe@test", "SSFE")
+	otherID := s.insertPerson(t, "other@test", "Other")
+	s.insertSeries(t, projID, personID, "s")
+	s.insertSeries(t, projID, otherID, "o")
+
+	items := getList(t, s, "/api/1.4/series/?submitter=ssfe@test")
+	assert.Len(t, items, 1)
+	items = getList(t, s, fmt.Sprintf("/api/1.4/series/?submitter=ssfe@test&submitter=%d", otherID))
+	assert.Len(t, items, 2)
+	items = getList(t, s, "/api/1.4/series/?submitter=nobody@test")
+	assert.Len(t, items, 0)
+}

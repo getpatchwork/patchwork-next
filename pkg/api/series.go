@@ -41,12 +41,12 @@ func registerSeriesRoutes(api huma.API, h *handler, prefix string, mw huma.Middl
 type ListSeriesInput struct {
 	PageParams
 	SearchParams
-	Project       string `query:"project" doc:"Project ID or linkname"`
-	Submitter     int    `query:"submitter" doc:"Submitter ID"`
-	Since         string `query:"since" doc:"Earliest date"`
-	Before        string `query:"before" doc:"Latest date"`
-	MetadataKey   string `query:"metadata_key" doc:"Metadata key filter"`
-	MetadataValue string `query:"metadata_value" doc:"Metadata value filter"`
+	Project       string   `query:"project" doc:"Project ID or linkname"`
+	Submitter     []string `query:"submitter,explode" doc:"Submitter IDs or emails"`
+	Since         string   `query:"since" doc:"Earliest date"`
+	Before        string   `query:"before" doc:"Latest date"`
+	MetadataKey   string   `query:"metadata_key" doc:"Metadata key filter"`
+	MetadataValue string   `query:"metadata_value" doc:"Metadata value filter"`
 }
 
 type ListSeriesOutput struct {
@@ -192,9 +192,8 @@ func applySeriesFilters(q *bun.SelectQuery, input *ListSeriesInput) *bun.SelectQ
 			q = q.Where("series.project_id IN (SELECT id FROM project WHERE linkname = ?)", input.Project)
 		}
 	}
-	if input.Submitter != 0 {
-		q = q.Where("series.submitter_id = ?", input.Submitter)
-	}
+	q = whereIDOrName(q, "series.submitter_id",
+		"SELECT id FROM person WHERE email IN (?0)", input.Submitter)
 	if input.Since != "" {
 		q = q.Where("series.date >= ?", input.Since)
 	}
