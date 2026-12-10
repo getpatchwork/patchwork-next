@@ -260,7 +260,7 @@ func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus) chi.Router
 
 	for _, ver := range supportedVersions {
 		prefix := fmt.Sprintf("/api/%d.%d", ver.Major, ver.Minor)
-		mw := huma.Middlewares{versionMiddleware(ver)}
+		mw := huma.Middlewares{versionMiddleware(ver), formMiddleware(api)}
 
 		registerIndexRoute(api, h, prefix, mw)
 		registerProjectRoutes(api, h, prefix, mw)

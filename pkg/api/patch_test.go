@@ -8,6 +8,8 @@ package api
 import (
 	"fmt"
 	"io"
+	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -459,4 +461,33 @@ func TestPatchRaw(t *testing.T) {
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	assert.Contains(t, string(body), "+new")
+}
+
+func TestPatchUpdateForm(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<form@test>", "p")
+	userID := s.insertUser(t, "formmaint", "fm@test")
+	token := s.insertToken(t, userID)
+	s.makeMaintainer(t, userID, projID)
+
+	form := url.Values{}
+	form.Set("state", "accepted")
+	form.Set("archived", "True")
+	form.Set("delegate", strconv.Itoa(userID))
+	req, err := http.NewRequest("PATCH",
+		fmt.Sprintf("%s/api/1.4/patches/%d", s.URL, patchID),
+		strings.NewReader(form.Encode()))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Authorization", "Token "+token)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	require.Equal(t, 200, resp.StatusCode)
+
+	var result map[string]any
+	decodeJSON(t, resp, &result)
+	assert.Equal(t, "Accepted", result["state"])
+	assert.Equal(t, true, result["archived"])
+	assertNested(t, result, "delegate", "id")
 }
