@@ -94,7 +94,11 @@ test: pw
 	$(GO) test ./...
 	$Q for t in smoke/*_test.sh; do \
 		echo "[smoke] $$t"; \
-		"$$t" || exit 1; \
+		"$$t"; \
+		case "$$?" in \
+		0|125) ;; \
+		*) exit 1; ;;\
+		esac; \
 	done
 
 .PHONY: lint

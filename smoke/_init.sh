@@ -55,6 +55,7 @@ if [ -t 1 ]; then
 	C_LOG='\033[34m'
 	C_TRACE='\033[36m'
 	C_OK='\033[1;32m'
+	C_SKIP='\033[1;33m'
 	C_ERR='\033[1;31m'
 	C_OFF='\033[0m'
 else
@@ -63,6 +64,7 @@ else
 	C_LOG=""
 	C_TRACE=""
 	C_OK=""
+	C_SKIP=""
 	C_ERR=""
 	C_OFF=""
 fi
@@ -70,6 +72,7 @@ fi
 section() { printf '%b==> %s%b\n' "$C_SECTION" "$*" "$C_OFF"; }
 info() { printf '%b--- %s%b\n' "$C_INFO" "$*" "$C_OFF"; }
 ok() { printf '%bok: %s%b\n' "$C_OK" "$*" "$C_OFF"; }
+skip() { printf '%bskipped: %s%b\n' "$C_SKIP" "$*" "$C_OFF"; }
 fail() { printf '%bfail: %s%b\n' "$C_ERR" "$*" "$C_OFF" >&2; return 1; }
 
 xtrace() {
@@ -271,12 +274,18 @@ cleanup() {
 	for pid in "${PIDS[@]}"; do
 		kill_wait "$pid" 15
 	done
-	if [ "$status" -eq 0 ]; then
+	case "$status" in
+	0)
 		ok "$NAME passed"
-	else
+		;;
+	125)
+		skip "$NAME cannot be executed"
+		;;
+	*)
 		printf '%bfail: %s failed (status=%s)%b\n' \
 			"$C_ERR" "$NAME" "$status" "$C_OFF" >&2
-	fi
+		;;
+	esac
 	exit "$status"
 }
 trap cleanup EXIT
