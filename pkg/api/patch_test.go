@@ -7,6 +7,9 @@ package api
 
 import (
 	"fmt"
+	"io"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -404,4 +407,42 @@ func TestPatchFilterMultipleStates(t *testing.T) {
 	assert.Len(t, items, 2)
 	items = getList(t, s, "/api/1.4/patches/?state=under-review")
 	assert.Len(t, items, 1)
+}
+
+func TestPatchMboxSeriesDeps(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	personID := s.insertPerson(t, "test@example.com", "Test Author")
+	seriesID := s.insertSeries(t, projID, personID, "deps")
+	p1 := s.insertPatch(t, projID, "<dep1@test>", "first")
+	p2 := s.insertPatch(t, projID, "<dep2@test>", "second")
+	s.exec(t, `UPDATE patch SET series_id = ?, number = 1 WHERE id = ?`, seriesID, p1)
+	s.exec(t, `UPDATE patch SET series_id = ?, number = 2 WHERE id = ?`, seriesID, p2)
+
+	read := func(path string) (int, string) {
+		resp := s.get(t, path)
+		defer resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		return resp.StatusCode, string(body)
+	}
+
+	id1 := fmt.Sprintf("X-Patchwork-Id: %d\n", p1)
+	id2 := fmt.Sprintf("X-Patchwork-Id: %d\n", p2)
+
+	status, body := read(fmt.Sprintf("/api/1.4/patches/%d/mbox", p2))
+	require.Equal(t, 200, status)
+	assert.NotContains(t, body, id1)
+	assert.Contains(t, body, id2)
+
+	for _, series := range []string{"*", strconv.Itoa(seriesID)} {
+		status, body = read(fmt.Sprintf("/api/1.4/patches/%d/mbox?series=%s", p2, series))
+		require.Equal(t, 200, status)
+		first, second := strings.Index(body, id1), strings.Index(body, id2)
+		require.GreaterOrEqual(t, first, 0)
+		assert.Less(t, first, second)
+	}
+
+	status, _ = read(fmt.Sprintf("/api/1.4/patches/%d/mbox?series=99999", p2))
+	assert.Equal(t, 404, status)
 }

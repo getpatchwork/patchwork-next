@@ -5,7 +5,12 @@
 
 package db
 
-import "github.com/uptrace/bun"
+import (
+	"database/sql"
+	"strconv"
+
+	"github.com/uptrace/bun"
+)
 
 func (q *Queries) CanEditPatch(user *User, patch *Patch) bool {
 	if user == nil {
@@ -16,6 +21,33 @@ func (q *Queries) CanEditPatch(user *User, patch *Patch) bool {
 		return true
 	}
 	return q.IsPersonUser(patch.SubmitterID, user)
+}
+
+// PatchWithDeps returns the patches that precede patch in its series,
+// ordered by number, followed by patch itself. series must be "*" or the
+// ID of the patch's series, otherwise sql.ErrNoRows is returned.
+func (q *Queries) PatchWithDeps(patch *Patch, series string) ([]Patch, error) {
+	if patch.SeriesID == nil {
+		return nil, sql.ErrNoRows
+	}
+	if series != "*" {
+		id, err := strconv.Atoi(series)
+		if err != nil || id != *patch.SeriesID {
+			return nil, sql.ErrNoRows
+		}
+	}
+	var patches []Patch
+	if patch.Number != nil {
+		err := q.Select(&patches).
+			Where("series_id = ?", *patch.SeriesID).
+			Where("number < ?", *patch.Number).
+			OrderBy("number", bun.OrderAsc).
+			Scan(q.Ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return append(patches, *patch), nil
 }
 
 func (q *Queries) IsPersonUser(personID int, user *User) bool {

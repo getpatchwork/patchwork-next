@@ -7,6 +7,8 @@ package web
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -154,37 +156,22 @@ func (h *webHandler) seriesPatchMbox(w http.ResponseWriter, r *http.Request, pat
 	ctx := r.Context()
 	q := db.GetQueries(ctx)
 
-	if patch.SeriesID == nil {
+	patches, err := q.PatchWithDeps(&patch, seriesParam)
+	if errors.Is(err, sql.ErrNoRows) {
 		notFoundPage(w)
 		return
-	}
-
-	if seriesParam != "*" {
-		sid, err := strconv.ParseInt(seriesParam, 10, 32)
-		if err != nil || int(sid) != *patch.SeriesID {
-			notFoundPage(w)
-			return
-		}
-	}
-
-	var deps []db.Patch
-	if patch.Number != nil {
-		q.Select(&deps).
-			Where("series_id = ?", *patch.SeriesID).
-			Where("number < ?", *patch.Number).
-			OrderBy("number", bun.OrderAsc).
-			Scan(ctx)
+	} else if err != nil {
+		serverErrorPage(w, "list series patches", err)
+		return
 	}
 
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Content-Disposition",
 		fmt.Sprintf("attachment; filename=%s.patch", mbox.SanitizeFilename(patch.Name)))
-	for i := range deps {
-		sub := mbox.BuildPatchSubmission(ctx, q.DB, &deps[i], project.Listemail)
+	for i := range patches {
+		sub := mbox.BuildPatchSubmission(ctx, q.DB, &patches[i], project.Listemail)
 		_, _ = w.Write(mbox.Format(sub))
 	}
-	sub := mbox.BuildPatchSubmission(ctx, q.DB, &patch, project.Listemail)
-	_, _ = w.Write(mbox.Format(sub))
 }
 
 func (h *webHandler) BundleMbox(w http.ResponseWriter, r *http.Request) {

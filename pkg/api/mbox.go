@@ -6,6 +6,8 @@
 package api
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -40,14 +42,26 @@ func (h *handler) patchMbox(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sub := mbox.BuildPatchSubmission(ctx, q.DB, &patch, project.Listemail)
-	body := mbox.Format(sub)
+	patches := []db.Patch{patch}
+	if series := r.URL.Query().Get("series"); series != "" {
+		patches, err = q.PatchWithDeps(&patch, series)
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		} else if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+	}
 
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Content-Disposition",
 		fmt.Sprintf("attachment; filename=%s.patch",
 			mbox.SanitizeFilename(patch.Name)))
-	_, _ = w.Write(body)
+	for i := range patches {
+		sub := mbox.BuildPatchSubmission(ctx, q.DB, &patches[i], project.Listemail)
+		_, _ = w.Write(mbox.Format(sub))
+	}
 }
 
 func (h *handler) coverMbox(w http.ResponseWriter, r *http.Request) {
