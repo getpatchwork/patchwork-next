@@ -15,6 +15,7 @@ import (
 	"github.com/getpatchwork/patchwork/cmd/pw/pw"
 	"github.com/getpatchwork/patchwork/pkg/db"
 	"github.com/getpatchwork/patchwork/pkg/events"
+	"github.com/getpatchwork/patchwork/pkg/mail"
 )
 
 type GenerateCmd struct {
@@ -192,14 +193,58 @@ func randString(length uint32) string {
 	return string(res)
 }
 
-func randTextBlock(lines uint32, lineLen uint32) string {
-	result := make([]byte, (lineLen+1)*lines)
-	for i := range lines {
-		line := randString(lineLen)
-		copy(result[i*(lineLen+1):], []byte(line))
-		result[i*(lineLen+1)+lineLen] = '\n'
+var words = strings.Fields(`
+	lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod
+	tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam
+	quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo
+	consequat duis aute irure in reprehenderit voluptate velit esse cillum
+	fugiat nulla pariatur excepteur sint occaecat cupidatat non proident
+	sunt culpa qui officia deserunt mollit anim id est laborum`)
+
+// randParagraphs returns between 1 and max paragraphs of random words
+// wrapped at 72 columns.
+func randParagraphs(max int) string {
+	var b strings.Builder
+	for p := range rand.Intn(max) + 1 {
+		if p > 0 {
+			b.WriteString("\n")
+		}
+		col := 0
+		for range rand.Intn(80) + 10 {
+			w := words[rand.Intn(len(words))]
+			if col > 0 && col+1+len(w) > 72 {
+				b.WriteString("\n")
+				col = 0
+			} else if col > 0 {
+				b.WriteString(" ")
+				col++
+			}
+			b.WriteString(w)
+			col += len(w)
+		}
+		b.WriteString("\n")
 	}
-	return string(result)
+	return b.String()
+}
+
+// randDiff returns a diff that creates between 1 and 4 new files. File names
+// are random so that patches never conflict and apply on an empty tree.
+func randDiff() string {
+	var b strings.Builder
+	for range rand.Intn(4) + 1 {
+		path := fmt.Sprintf("%s/%s.txt",
+			words[rand.Intn(len(words))], strings.ToLower(randString(12)))
+		n := rand.Intn(100) + 1
+		fmt.Fprintf(&b, "diff --git a/%s b/%s\n", path, path)
+		b.WriteString("new file mode 100644\n")
+		fmt.Fprintf(&b, "--- /dev/null\n+++ b/%s\n", path)
+		fmt.Fprintf(&b, "@@ -0,0 +1,%d @@\n", n)
+		for range n {
+			fmt.Fprintf(&b, "+%s %s\n",
+				words[rand.Intn(len(words))], words[rand.Intn(len(words))])
+		}
+	}
+	return b.String()
 }
 
 // randHeaders returns mail headers in the format stored by ingress, padded
@@ -222,7 +267,7 @@ func randHeaders(
 
 func randCover(project db.Project, submitter db.Person, num int) db.Cover {
 	name := fmt.Sprintf("cover %d", num)
-	content := randTextBlock((rand.Uint32()%500)+10, 72)
+	content := randParagraphs(6)
 	msgid := fmt.Sprintf("<%s@%s.example.com>", randString(15), project.Name)
 	date := time.Now()
 
@@ -259,9 +304,10 @@ func randPatch(
 	state db.State, name string, num int,
 ) db.Patch {
 	msgid := fmt.Sprintf("<%s@%s.example.com>", randString(15), project.Name)
-	content := randTextBlock((rand.Uint32()%500)+10, 72)
-	diff := ""
-	hash := randString(32)
+	content := fmt.Sprintf("%s\nSigned-off-by: %s <%s>\n",
+		randParagraphs(4), *submitter.Name, submitter.Email)
+	diff := randDiff()
+	hash := mail.HashDiff(diff)
 	date := time.Now()
 
 	return db.Patch{
