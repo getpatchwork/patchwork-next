@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -49,16 +50,16 @@ func registerPatchRoutes(api huma.API, h *handler, prefix string, mw huma.Middle
 type ListPatchesInput struct {
 	PageParams
 	SearchParams
-	Project   string `query:"project" doc:"Project ID or linkname"`
-	Series    int    `query:"series" doc:"Series ID"`
-	Submitter string `query:"submitter" doc:"Submitter ID or email"`
-	Delegate  string `query:"delegate" doc:"Delegate ID or username"`
-	State     string `query:"state" doc:"State slug"`
-	Archived  string `query:"archived" enum:"true,false," doc:"Archived filter"`
-	Hash      string `query:"hash" doc:"Patch hash"`
-	Msgid     string `query:"msgid" doc:"Message ID"`
-	Since     string `query:"since" doc:"Earliest date"`
-	Before    string `query:"before" doc:"Latest date"`
+	Project   string   `query:"project" doc:"Project ID or linkname"`
+	Series    int      `query:"series" doc:"Series ID"`
+	Submitter []string `query:"submitter,explode" doc:"Submitter IDs or emails"`
+	Delegate  []string `query:"delegate,explode" doc:"Delegate IDs or usernames"`
+	State     []string `query:"state,explode" doc:"State IDs or slugs"`
+	Archived  string   `query:"archived" enum:"true,false," doc:"Archived filter"`
+	Hash      []string `query:"hash,explode" doc:"Patch hashes"`
+	Msgid     string   `query:"msgid" doc:"Message ID"`
+	Since     string   `query:"since" doc:"Earliest date"`
+	Before    string   `query:"before" doc:"Latest date"`
 }
 
 type ListPatchesOutput struct {
@@ -316,32 +317,25 @@ func applyPatchFilters(q *bun.SelectQuery, input *ListPatchesInput) *bun.SelectQ
 	if input.Series != 0 {
 		q = q.Where("patch.series_id = ?", input.Series)
 	}
-	if input.Submitter != "" {
-		if id, err := strconv.Atoi(input.Submitter); err == nil {
-			q = q.Where("patch.submitter_id = ?", id)
-		} else {
-			q = q.Where("patch.submitter_id IN (SELECT id FROM person WHERE email = ?)", input.Submitter)
-		}
+	q = whereIDOrName(q, "patch.submitter_id",
+		"SELECT id FROM person WHERE email IN (?0)", input.Submitter)
+	q = whereIDOrName(q, "patch.delegate_id",
+		"SELECT id FROM auth_user WHERE username IN (?0)", input.Delegate)
+	states := make([]string, len(input.State))
+	for i, st := range input.State {
+		states[i] = strings.ToLower(st)
 	}
-	if input.Delegate != "" {
-		if id, err := strconv.Atoi(input.Delegate); err == nil {
-			q = q.Where("patch.delegate_id = ?", id)
-		} else {
-			q = q.Where("patch.delegate_id IN (SELECT id FROM auth_user WHERE username = ?)", input.Delegate)
-		}
-	}
-	if input.State != "" {
-		if id, err := strconv.Atoi(input.State); err == nil {
-			q = q.Where("patch.state_id = ?", id)
-		} else {
-			q = q.Where("patch.state_id IN (SELECT id FROM state WHERE LOWER(slug) = LOWER(?) OR LOWER(name) = LOWER(?))", input.State, input.State)
-		}
-	}
+	q = whereIDOrName(q, "patch.state_id",
+		"SELECT id FROM state WHERE LOWER(slug) IN (?0) OR LOWER(name) IN (?0)", states)
 	if input.Archived != "" {
 		q = q.Where("patch.archived = ?", input.Archived == "true")
 	}
-	if input.Hash != "" {
-		q = q.Where("LOWER(patch.hash) = LOWER(?)", input.Hash)
+	if len(input.Hash) > 0 {
+		hashes := make([]string, len(input.Hash))
+		for i, h := range input.Hash {
+			hashes[i] = strings.ToLower(h)
+		}
+		q = q.Where("LOWER(patch.hash) IN (?)", bun.List(hashes))
 	}
 	if input.Msgid != "" {
 		q = q.Where("patch.msgid = ?", "<"+input.Msgid+">")

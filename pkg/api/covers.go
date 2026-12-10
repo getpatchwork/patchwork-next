@@ -34,12 +34,12 @@ func registerCoverRoutes(api huma.API, h *handler, prefix string, mw huma.Middle
 type ListCoversInput struct {
 	PageParams
 	SearchParams
-	Project   string `query:"project" doc:"Project ID or linkname"`
-	Submitter string `query:"submitter" doc:"Submitter ID or email"`
-	Series    string `query:"series" doc:"Series ID"`
-	Msgid     string `query:"msgid" doc:"Message ID"`
-	Since     string `query:"since" doc:"Earliest date"`
-	Before    string `query:"before" doc:"Latest date"`
+	Project   string   `query:"project" doc:"Project ID or linkname"`
+	Submitter []string `query:"submitter,explode" doc:"Submitter IDs or emails"`
+	Series    string   `query:"series" doc:"Series ID"`
+	Msgid     string   `query:"msgid" doc:"Message ID"`
+	Since     string   `query:"since" doc:"Earliest date"`
+	Before    string   `query:"before" doc:"Latest date"`
 }
 
 type ListCoversOutput struct {
@@ -127,13 +127,8 @@ func applyCoverFilters(q *bun.SelectQuery, input *ListCoversInput) *bun.SelectQu
 			q = q.Where("cover.project_id IN (SELECT id FROM project WHERE linkname = ?)", input.Project)
 		}
 	}
-	if input.Submitter != "" {
-		if id, err := strconv.Atoi(input.Submitter); err == nil {
-			q = q.Where("cover.submitter_id = ?", id)
-		} else {
-			q = q.Where("cover.submitter_id IN (SELECT id FROM person WHERE email = ?)", input.Submitter)
-		}
-	}
+	q = whereIDOrName(q, "cover.submitter_id",
+		"SELECT id FROM person WHERE email IN (?0)", input.Submitter)
 	if input.Series != "" {
 		if id, err := strconv.Atoi(input.Series); err == nil {
 			q = q.Where("cover.id IN (SELECT cover_letter_id FROM series WHERE id = ?)", id)

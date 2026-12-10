@@ -284,3 +284,30 @@ func buildLinkHeader(ctx context.Context, page int, perPage, total int64) string
 	}
 	return link
 }
+
+// whereIDOrName restricts col to any of values. Each value is either a
+// numeric ID or a name that sub resolves to IDs. sub is a sub-select
+// that refers to the list of names as ?0.
+func whereIDOrName(q *bun.SelectQuery, col, sub string, values []string) *bun.SelectQuery {
+	if len(values) == 0 {
+		return q
+	}
+	var ids []int
+	var names []string
+	for _, v := range values {
+		if id, err := strconv.Atoi(v); err == nil {
+			ids = append(ids, id)
+		} else {
+			names = append(names, v)
+		}
+	}
+	return q.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+		if len(ids) > 0 {
+			q = q.WhereOr(col+" IN (?)", bun.List(ids))
+		}
+		if len(names) > 0 {
+			q = q.WhereOr(col+" IN ("+sub+")", bun.List(names))
+		}
+		return q
+	})
+}

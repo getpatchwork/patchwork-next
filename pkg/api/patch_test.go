@@ -390,3 +390,18 @@ func TestPatchOrderDate(t *testing.T) {
 	require.Len(t, items, 2)
 	assert.Equal(t, float64(newer), items[0]["id"])
 }
+
+func TestPatchFilterMultipleStates(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	s.insertPatch(t, projID, "<ms1@test>", "new")
+	p2 := s.insertPatch(t, projID, "<ms2@test>", "review")
+	s.insertPatch(t, projID, "<ms3@test>", "accepted")
+	s.exec(t, `UPDATE patch SET state_id = (SELECT id FROM state WHERE slug = 'under-review') WHERE id = ?`, p2)
+	s.exec(t, `UPDATE patch SET state_id = (SELECT id FROM state WHERE slug = 'accepted') WHERE name = 'accepted'`)
+
+	items := getList(t, s, "/api/1.4/patches/?state=under-review&state=new")
+	assert.Len(t, items, 2)
+	items = getList(t, s, "/api/1.4/patches/?state=under-review")
+	assert.Len(t, items, 1)
+}
