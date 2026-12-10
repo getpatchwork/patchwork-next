@@ -7,6 +7,7 @@ package api
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -118,4 +119,23 @@ func TestOrderExpr(t *testing.T) {
 	assert.Equal(t, "t.id DESC", order("-id"))
 	assert.Equal(t, "t.name ASC, t.id ASC", order("name"))
 	assert.Equal(t, "t.name DESC, t.id DESC", order("-name"))
+}
+
+func TestUnversionedRedirectKeepsQuery(t *testing.T) {
+	s := newTestServer(t)
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	for _, method := range []string{"GET", "PATCH"} {
+		req, err := http.NewRequest(method, s.URL+"/api/patches/?project=foo&state=new&state=rfc", nil)
+		require.NoError(t, err)
+		resp, err := client.Do(req)
+		require.NoError(t, err)
+		resp.Body.Close()
+		assert.Equal(t, http.StatusPermanentRedirect, resp.StatusCode)
+		assert.Equal(t, "/api/1.4/patches/?project=foo&state=new&state=rfc",
+			resp.Header.Get("Location"))
+	}
 }

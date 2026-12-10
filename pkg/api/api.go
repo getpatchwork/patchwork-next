@@ -284,17 +284,17 @@ func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus) chi.Router
 
 	latest := supportedVersions[len(supportedVersions)-1]
 	latestPrefix := fmt.Sprintf("/api/%d.%d", latest.Major, latest.Minor)
-	r.Get("/api/*", func(w http.ResponseWriter, r *http.Request) {
-		rest := strings.TrimPrefix(r.URL.Path, "/api")
-		for _, ver := range supportedVersions {
-			vp := fmt.Sprintf("/%d.%d/", ver.Major, ver.Minor)
-			if strings.HasPrefix(rest, vp) {
-				http.NotFound(w, r)
-				return
-			}
+	// Unversioned paths only: "{resource:[a-z]+}" never matches a version
+	// segment, so chi still answers 404/405 for versioned paths.
+	unversioned := func(w http.ResponseWriter, r *http.Request) {
+		target := latestPrefix + strings.TrimPrefix(r.URL.Path, "/api")
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
 		}
-		http.Redirect(w, r, latestPrefix+rest, http.StatusMovedPermanently)
-	})
+		http.Redirect(w, r, target, http.StatusPermanentRedirect)
+	}
+	r.HandleFunc("/api/{resource:[a-z]+}", unversioned)
+	r.HandleFunc("/api/{resource:[a-z]+}/*", unversioned)
 
 	return r
 }
