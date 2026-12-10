@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/getpatchwork/patchwork/cmd/pw/pw"
@@ -66,6 +67,7 @@ func (c *GenerateCmd) Run(ctx context.Context) error {
 	}
 
 	var authors []db.Person
+	authorByID := make(map[int]db.Person)
 	for i := range c.Authors {
 		personName := fmt.Sprintf("person_%s_%d", projectName, i)
 
@@ -79,6 +81,7 @@ func (c *GenerateCmd) Run(ctx context.Context) error {
 		}
 
 		authors = append(authors, person)
+		authorByID[person.ID] = person
 	}
 
 	series_batches := c.Series / BATCH_SIZE
@@ -129,7 +132,8 @@ func (c *GenerateCmd) Run(ctx context.Context) error {
 				name := fmt.Sprintf("series %d patch %d", sb*BATCH_SIZE+s, p)
 				batch_patches = append(
 					batch_patches,
-					randPatch(project, series, states[rand.Int()%len(states)], name, p),
+					randPatch(project, series, authorByID[series.SubmitterID],
+						states[rand.Int()%len(states)], name, p),
 				)
 			}
 		}
@@ -198,16 +202,34 @@ func randTextBlock(lines uint32, lineLen uint32) string {
 	return string(result)
 }
 
+// randHeaders returns mail headers in the format stored by ingress, padded
+// with a random number of X- headers.
+func randHeaders(
+	project db.Project, submitter db.Person,
+	msgid, subject string, date time.Time,
+) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "From: %s <%s>\n", *submitter.Name, submitter.Email)
+	fmt.Fprintf(&b, "To: %s\n", project.Listemail)
+	fmt.Fprintf(&b, "Subject: %s\n", subject)
+	fmt.Fprintf(&b, "Date: %s\n", date.Format(time.RFC1123Z))
+	fmt.Fprintf(&b, "Message-Id: %s\n", msgid)
+	for i := range rand.Intn(40) + 10 {
+		fmt.Fprintf(&b, "X-Random-%d: %s\n", i, randString(60))
+	}
+	return b.String()
+}
+
 func randCover(project db.Project, submitter db.Person, num int) db.Cover {
 	name := fmt.Sprintf("cover %d", num)
 	content := randTextBlock((rand.Uint32()%500)+10, 72)
-	headers := randTextBlock((rand.Uint32()%40)+10, 72)
 	msgid := fmt.Sprintf("<%s@%s.example.com>", randString(15), project.Name)
+	date := time.Now()
 
 	return db.Cover{
 		Msgid:       msgid,
-		Date:        time.Now(),
-		Headers:     headers,
+		Date:        date,
+		Headers:     randHeaders(project, submitter, msgid, name, date),
 		SubmitterID: submitter.ID,
 		Content:     &content,
 		ProjectID:   project.ID,
@@ -232,17 +254,20 @@ func randSeries(project db.Project, cover db.Cover) db.Series {
 	}
 }
 
-func randPatch(project db.Project, series db.Series, state db.State, name string, num int) db.Patch {
+func randPatch(
+	project db.Project, series db.Series, submitter db.Person,
+	state db.State, name string, num int,
+) db.Patch {
 	msgid := fmt.Sprintf("<%s@%s.example.com>", randString(15), project.Name)
 	content := randTextBlock((rand.Uint32()%500)+10, 72)
-	headers := randTextBlock((rand.Uint32()%40)+10, 72)
 	diff := ""
 	hash := randString(32)
+	date := time.Now()
 
 	return db.Patch{
 		Msgid:       msgid,
-		Date:        time.Now(),
-		Headers:     headers,
+		Date:        date,
+		Headers:     randHeaders(project, submitter, msgid, name, date),
 		SubmitterID: series.SubmitterID,
 		Content:     &content,
 		ProjectID:   project.ID,
