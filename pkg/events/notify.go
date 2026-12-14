@@ -8,6 +8,7 @@ package events
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/uptrace/bun"
@@ -48,8 +49,9 @@ func PatchStateChanged(
 	}
 
 	baseURL := strings.TrimRight(cfg.Http.BaseURL, "/")
-	patchURL := fmt.Sprintf("%s/patch/%s",
-		baseURL, strings.TrimSuffix(strings.TrimPrefix(patch.Msgid, "<"), ">"))
+	msgid := strings.TrimSuffix(strings.TrimPrefix(patch.Msgid, "<"), ">")
+	patchURL := fmt.Sprintf("%s/project/%s/patch/%s", baseURL,
+		url.PathEscape(patch.Project.Linkname), url.PathEscape(msgid))
 
 	subject := fmt.Sprintf("[%s] Patch state changed: %s",
 		patch.Project.Linkname, patch.Name)
