@@ -40,6 +40,11 @@ upgrade:
     database client loads into the new schema). See the
     :doc:`/deployment/migration` for the full procedure.
   - |
+    All times are stored and returned in UTC. Patchwork 3.x stores times
+    without a time zone (`USE_TZ = False` by default), so some dates
+    migrated from an instance whose `TIME_ZONE` is not UTC can be off by
+    the `TIME_ZONE` offset. See :doc:`/deployment/migration` for details.
+  - |
     Postfix integration has changed from `/etc/aliases` piping to
     `parsemail.sh` to transport maps forwarding to the `pw ingress` SMTP
     daemon. See :ref:`ingress-transport` for the new configuration.

@@ -169,6 +169,30 @@ output format. For example, to export from MySQL for import into PostgreSQL:
 
 .. warning::
 
+   Patchwork 4.0 stores and returns all times in UTC. Patchwork 3.x ships
+   with ``USE_TZ = False`` and ``TIME_ZONE = 'Australia/Canberra'``, which
+   stores times without a time zone. Unless your 3.x settings had
+   ``TIME_ZONE = 'UTC'`` or ``USE_TZ = True``, some migrated dates are off
+   by the ``TIME_ZONE`` offset, and they are exported as stored:
+
+   * Dates parsed from emails (patches, cover letters, comments, series)
+     are naive UTC. On PostgreSQL, Django reads them as ``TIME_ZONE`` local
+     time, so they are stored shifted by the ``TIME_ZONE`` offset. They are
+     correct on MySQL and SQLite.
+
+   * Dates Django generates itself (user join and login dates, API token
+     creation dates, and since patchwork 3.2 check, event and email
+     confirmation dates) are ``TIME_ZONE`` local time. They are correct on
+     PostgreSQL, but shifted by the ``TIME_ZONE`` offset on MySQL and
+     SQLite. Before 3.2, check, event and email confirmation dates were
+     UTC.
+
+   The error depends on the database engine, on the patchwork version that
+   wrote each row and on any ``TIME_ZONE`` change over the life of the
+   instance, so the export does not try to correct it.
+
+.. warning::
+
    Patchwork 3.x keeps every CI check run reported for a patch, while 4.0 keeps
    only one check per patch, context and user. The export retains the most
    recent run of each check and discards the older ones, along with the
