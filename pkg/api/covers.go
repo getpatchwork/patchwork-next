@@ -34,12 +34,12 @@ func registerCoverRoutes(api huma.API, h *handler, prefix string, mw huma.Middle
 type ListCoversInput struct {
 	PageParams
 	SearchParams
-	Project   string   `query:"project" doc:"Project ID or linkname"`
-	Submitter []string `query:"submitter,explode" doc:"Submitter IDs or emails"`
-	Series    string   `query:"series" doc:"Series ID"`
-	Msgid     string   `query:"msgid" doc:"Message ID"`
-	Since     string   `query:"since" doc:"Earliest date"`
-	Before    string   `query:"before" doc:"Latest date"`
+	Project   string    `query:"project" doc:"Project ID or linkname"`
+	Submitter []string  `query:"submitter,explode" doc:"Submitter IDs or emails"`
+	Series    string    `query:"series" doc:"Series ID"`
+	Msgid     string    `query:"msgid" doc:"Message ID"`
+	Since     DateParam `query:"since" doc:"Earliest date"`
+	Before    DateParam `query:"before" doc:"Latest date"`
 }
 
 type ListCoversOutput struct {
@@ -137,11 +137,11 @@ func applyCoverFilters(q *bun.SelectQuery, input *ListCoversInput) *bun.SelectQu
 	if input.Msgid != "" {
 		q = q.Where("cover.msgid = ?", "<"+input.Msgid+">")
 	}
-	if input.Since != "" {
-		q = q.Where("cover.date >= ?", input.Since)
+	if !input.Since.IsZero() {
+		q = q.Where("cover.date >= ?", input.Since.Time)
 	}
-	if input.Before != "" {
-		q = q.Where("cover.date < ?", input.Before)
+	if !input.Before.IsZero() {
+		q = q.Where("cover.date < ?", input.Before.Time)
 	}
 	if input.Q != "" {
 		q = q.Where("cover.name LIKE ?", "%"+input.Q+"%")

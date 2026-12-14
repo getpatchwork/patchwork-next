@@ -29,15 +29,15 @@ func registerEventRoutes(api huma.API, h *handler, prefix string, mw huma.Middle
 
 type ListEventsInput struct {
 	PageParams
-	Project  string `query:"project" doc:"Project ID or linkname"`
-	Category string `query:"category" doc:"Event category"`
-	Patch    int    `query:"patch" doc:"Patch ID"`
-	Cover    int    `query:"cover" doc:"Cover ID"`
-	Series   int    `query:"series" doc:"Series ID"`
-	Actor    int    `query:"actor" doc:"Actor user ID"`
-	Since    string `query:"since" doc:"Earliest date"`
-	Before   string `query:"before" doc:"Latest date"`
-	Order    string `query:"order" doc:"Ordering (date, -date)"`
+	Project  string    `query:"project" doc:"Project ID or linkname"`
+	Category string    `query:"category" doc:"Event category"`
+	Patch    int       `query:"patch" doc:"Patch ID"`
+	Cover    int       `query:"cover" doc:"Cover ID"`
+	Series   int       `query:"series" doc:"Series ID"`
+	Actor    int       `query:"actor" doc:"Actor user ID"`
+	Since    DateParam `query:"since" doc:"Earliest date"`
+	Before   DateParam `query:"before" doc:"Latest date"`
+	Order    string    `query:"order" doc:"Ordering (date, -date)"`
 }
 
 type ListEventsOutput struct {
@@ -120,11 +120,11 @@ func applyEventFilters(q *bun.SelectQuery, input *ListEventsInput) *bun.SelectQu
 	if input.Actor != 0 {
 		q = q.Where("event.actor_id = ?", input.Actor)
 	}
-	if input.Since != "" {
-		q = q.Where("event.date >= ?", input.Since)
+	if !input.Since.IsZero() {
+		q = q.Where("event.date >= ?", input.Since.Time)
 	}
-	if input.Before != "" {
-		q = q.Where("event.date < ?", input.Before)
+	if !input.Before.IsZero() {
+		q = q.Where("event.date < ?", input.Before.Time)
 	}
 	return q
 }

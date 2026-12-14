@@ -116,14 +116,18 @@ func TestCheckListFilters(t *testing.T) {
 
 	base := fmt.Sprintf("/api/1.4/patches/%d/checks?", patchID)
 	for query, n := range map[string]int{
-		"context=build":                 2,
-		"context=nope":                  0,
-		"state=fail":                    1,
-		"user=bot":                      2,
-		fmt.Sprintf("user=%d", otherID): 1,
-		"since=2020-01-02":              2,
-		"before=2020-01-02":             1,
-		"context=build&user=other":      1,
+		"context=build":                      2,
+		"context=nope":                       0,
+		"state=fail":                         1,
+		"user=bot":                           2,
+		fmt.Sprintf("user=%d", otherID):      1,
+		"since=2020-01-02":                   2,
+		"before=2020-01-02":                  1,
+		"context=build&user=other":           1,
+		"before=2020-01-01T01:00:00%2B02:00": 0,
+		"before=2020-01-01T03:00:00%2B02:00": 1,
+		"since=2020-01-02T21:00:00-02:00":    2,
+		"since=2020-01-03T01:00:00":          0,
 	} {
 		t.Run(query, func(t *testing.T) {
 			assert.Len(t, getList(t, s, base+query), n)
@@ -131,6 +135,8 @@ func TestCheckListFilters(t *testing.T) {
 	}
 
 	resp := s.get(t, base+"state=bogus")
+	assert.Equal(t, 422, resp.StatusCode)
+	resp = s.get(t, base+"since=yesterday")
 	assert.Equal(t, 422, resp.StatusCode)
 }
 

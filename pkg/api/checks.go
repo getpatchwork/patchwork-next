@@ -60,12 +60,12 @@ func registerCheckRoutes(api huma.API, h *handler, prefix string, mw huma.Middle
 
 type ListChecksInput struct {
 	PageParams
-	PatchID int      `path:"patch_id" doc:"Patch ID"`
-	User    []string `query:"user,explode" doc:"User IDs or usernames"`
-	State   string   `query:"state" enum:"pending,success,warning,fail" doc:"Check state"`
-	Context string   `query:"context" doc:"Check context"`
-	Since   string   `query:"since" doc:"Earliest date"`
-	Before  string   `query:"before" doc:"Latest date"`
+	PatchID int       `path:"patch_id" doc:"Patch ID"`
+	User    []string  `query:"user,explode" doc:"User IDs or usernames"`
+	State   string    `query:"state" enum:"pending,success,warning,fail" doc:"Check state"`
+	Context string    `query:"context" doc:"Check context"`
+	Since   DateParam `query:"since" doc:"Earliest date"`
+	Before  DateParam `query:"before" doc:"Latest date"`
 }
 
 type ListChecksOutput struct {
@@ -117,11 +117,11 @@ func applyCheckFilters(q *bun.SelectQuery, input *ListChecksInput) *bun.SelectQu
 	if input.Context != "" {
 		q = q.Where("ci_check.context = ?", input.Context)
 	}
-	if input.Since != "" {
-		q = q.Where("ci_check.date >= ?", input.Since)
+	if !input.Since.IsZero() {
+		q = q.Where("ci_check.date >= ?", input.Since.Time)
 	}
-	if input.Before != "" {
-		q = q.Where("ci_check.date < ?", input.Before)
+	if !input.Before.IsZero() {
+		q = q.Where("ci_check.date < ?", input.Before.Time)
 	}
 	return q
 }

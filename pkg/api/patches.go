@@ -50,16 +50,16 @@ func registerPatchRoutes(api huma.API, h *handler, prefix string, mw huma.Middle
 type ListPatchesInput struct {
 	PageParams
 	SearchParams
-	Project   string   `query:"project" doc:"Project ID or linkname"`
-	Series    int      `query:"series" doc:"Series ID"`
-	Submitter []string `query:"submitter,explode" doc:"Submitter IDs or emails"`
-	Delegate  []string `query:"delegate,explode" doc:"Delegate IDs or usernames"`
-	State     []string `query:"state,explode" doc:"State IDs or slugs"`
-	Archived  string   `query:"archived" enum:"true,false," doc:"Archived filter"`
-	Hash      []string `query:"hash,explode" doc:"Patch hashes"`
-	Msgid     string   `query:"msgid" doc:"Message ID"`
-	Since     string   `query:"since" doc:"Earliest date"`
-	Before    string   `query:"before" doc:"Latest date"`
+	Project   string    `query:"project" doc:"Project ID or linkname"`
+	Series    int       `query:"series" doc:"Series ID"`
+	Submitter []string  `query:"submitter,explode" doc:"Submitter IDs or emails"`
+	Delegate  []string  `query:"delegate,explode" doc:"Delegate IDs or usernames"`
+	State     []string  `query:"state,explode" doc:"State IDs or slugs"`
+	Archived  string    `query:"archived" enum:"true,false," doc:"Archived filter"`
+	Hash      []string  `query:"hash,explode" doc:"Patch hashes"`
+	Msgid     string    `query:"msgid" doc:"Message ID"`
+	Since     DateParam `query:"since" doc:"Earliest date"`
+	Before    DateParam `query:"before" doc:"Latest date"`
 }
 
 type ListPatchesOutput struct {
@@ -340,11 +340,11 @@ func applyPatchFilters(q *bun.SelectQuery, input *ListPatchesInput) *bun.SelectQ
 	if input.Msgid != "" {
 		q = q.Where("patch.msgid = ?", "<"+input.Msgid+">")
 	}
-	if input.Since != "" {
-		q = q.Where("patch.date >= ?", input.Since)
+	if !input.Since.IsZero() {
+		q = q.Where("patch.date >= ?", input.Since.Time)
 	}
-	if input.Before != "" {
-		q = q.Where("patch.date < ?", input.Before)
+	if !input.Before.IsZero() {
+		q = q.Where("patch.date < ?", input.Before.Time)
 	}
 	if input.Q != "" {
 		q = q.Where("patch.name LIKE ?", "%"+input.Q+"%")

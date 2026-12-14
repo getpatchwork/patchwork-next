@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -40,6 +41,33 @@ func (p PageParams) offsetPage(cfg *config.Config) (int64, int64) {
 	offset := (p.Page - 1) * perPage
 
 	return int64(offset), int64(perPage)
+}
+
+// DateParam is a date query parameter. Dates without a time zone offset
+// are taken as UTC.
+type DateParam struct {
+	time.Time
+}
+
+var dateParamLayouts = []string{
+	time.RFC3339,
+	"2006-01-02T15:04:05",
+	"2006-01-02 15:04:05",
+	"2006-01-02",
+}
+
+func (d *DateParam) UnmarshalText(b []byte) error {
+	for _, layout := range dateParamLayouts {
+		if t, err := time.Parse(layout, string(b)); err == nil {
+			d.Time = t.UTC()
+			return nil
+		}
+	}
+	return fmt.Errorf("invalid date %q", b)
+}
+
+func (DateParam) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString}
 }
 
 type SearchParams struct {
