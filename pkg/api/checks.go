@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/uptrace/bun"
 
 	"github.com/getpatchwork/patchwork/pkg/db"
 	"github.com/getpatchwork/patchwork/pkg/log"
@@ -59,7 +60,12 @@ func registerCheckRoutes(api huma.API, h *handler, prefix string, mw huma.Middle
 
 type ListChecksInput struct {
 	PageParams
-	PatchID int `path:"patch_id" doc:"Patch ID"`
+	PatchID int      `path:"patch_id" doc:"Patch ID"`
+	User    []string `query:"user,explode" doc:"User IDs or usernames"`
+	State   string   `query:"state" enum:"pending,success,warning,fail" doc:"Check state"`
+	Context string   `query:"context" doc:"Check context"`
+	Since   string   `query:"since" doc:"Earliest date"`
+	Before  string   `query:"before" doc:"Latest date"`
 }
 
 type ListChecksOutput struct {
@@ -73,8 +79,7 @@ func (h *handler) ListChecks(
 	q := db.GetQueries(ctx)
 	base := h.apiBase(ctx)
 
-	total, err := q.Select((*db.Check)(nil)).
-		Where("patch_id = ?", input.PatchID).
+	total, err := applyCheckFilters(q.Select((*db.Check)(nil)), input).
 		Count(ctx)
 	if err != nil {
 		log.Errorf("count checks: %v", err)
@@ -84,9 +89,8 @@ func (h *handler) ListChecks(
 	offset, perPage := input.offsetPage(h.cfg)
 
 	var checks []db.Check
-	if err := q.Select(&checks).
+	if err := applyCheckFilters(q.Select(&checks), input).
 		Relation("User").
-		Where(`ci_check.patch_id = ?`, input.PatchID).
 		OrderExpr(`ci_check.id ASC`).Offset(offset).Limit(perPage).Scan(ctx); err != nil {
 		log.Errorf("list checks: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
@@ -101,6 +105,25 @@ func (h *handler) ListChecks(
 		resp.Body[i] = checkToResponse(&checks[i], base)
 	}
 	return resp, nil
+}
+
+func applyCheckFilters(q *bun.SelectQuery, input *ListChecksInput) *bun.SelectQuery {
+	q = q.Where("ci_check.patch_id = ?", input.PatchID)
+	q = whereIDOrName(q, "ci_check.user_id",
+		"SELECT id FROM auth_user WHERE username IN (?0)", input.User)
+	if input.State != "" {
+		q = q.Where("ci_check.state = ?", checkStates[input.State])
+	}
+	if input.Context != "" {
+		q = q.Where("ci_check.context = ?", input.Context)
+	}
+	if input.Since != "" {
+		q = q.Where("ci_check.date >= ?", input.Since)
+	}
+	if input.Before != "" {
+		q = q.Where("ci_check.date < ?", input.Before)
+	}
+	return q
 }
 
 type GetCheckInput struct {

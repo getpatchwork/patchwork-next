@@ -101,6 +101,39 @@ func TestCheckList(t *testing.T) {
 	assertNested(t, c, "user", "id")
 }
 
+func TestCheckListFilters(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<clf@test>", "p")
+	botID := s.insertUser(t, "bot", "bot@test")
+	otherID := s.insertUser(t, "other", "other@test")
+	s.exec(t, `INSERT INTO ci_check
+		(patch_id, user_id, date, state, target_url, context, description)
+		VALUES (?, ?, '2020-01-01 00:00:00', 1, '', 'build', ''),
+		(?, ?, '2020-01-03 00:00:00', 3, '', 'test', ''),
+		(?, ?, '2020-01-03 00:00:00', 1, '', 'build', '')`,
+		patchID, botID, patchID, botID, patchID, otherID)
+
+	base := fmt.Sprintf("/api/1.4/patches/%d/checks?", patchID)
+	for query, n := range map[string]int{
+		"context=build":                 2,
+		"context=nope":                  0,
+		"state=fail":                    1,
+		"user=bot":                      2,
+		fmt.Sprintf("user=%d", otherID): 1,
+		"since=2020-01-02":              2,
+		"before=2020-01-02":             1,
+		"context=build&user=other":      1,
+	} {
+		t.Run(query, func(t *testing.T) {
+			assert.Len(t, getList(t, s, base+query), n)
+		})
+	}
+
+	resp := s.get(t, base+"state=bogus")
+	assert.Equal(t, 422, resp.StatusCode)
+}
+
 func TestCheckListEmpty(t *testing.T) {
 	s := newTestServer(t)
 	projID := s.insertProject(t)
