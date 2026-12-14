@@ -95,6 +95,7 @@ pick_page() {
 db_init
 pw db generate --name fuzz --series 40 --authors 8
 pw admin user create -u admin -e admin@example.com --admin < <(set_password)
+pw admin maintainer add fuzz admin
 sqlite3 -init /dev/null "$DB" <<EOF
 INSERT INTO auth_token (key, created, user_id)
 SELECT '$TOKEN', datetime('now'), id

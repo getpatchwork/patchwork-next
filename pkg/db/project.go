@@ -87,9 +87,6 @@ func (q *Queries) LoadProjectMaintainers(projects []Project) error {
 }
 
 func (q *Queries) IsMaintainer(user *User, projectID int) bool {
-	if user.IsAdmin {
-		return true
-	}
 	count, _ := q.Select((*ProjectMaintainer)(nil)).
 		Where("user_id = ?", user.ID).
 		Where("project_id = ?", projectID).

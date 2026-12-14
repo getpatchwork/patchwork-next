@@ -300,6 +300,20 @@ func TestPatchUpdateNonMaintainer(t *testing.T) {
 	assert.Equal(t, 403, resp.StatusCode)
 }
 
+func TestPatchUpdateAdminNonMaintainer(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<admin@test>", "p")
+	userID := s.insertUser(t, "admin", "admin@test")
+	s.exec(t, `UPDATE auth_user SET is_admin = true WHERE id = ?`, userID)
+	token := s.insertToken(t, userID)
+
+	resp := s.authRequest(t, "PATCH",
+		fmt.Sprintf("/api/1.4/patches/%d", patchID), token,
+		map[string]string{"state": "Accepted"})
+	assert.Equal(t, 403, resp.StatusCode)
+}
+
 func TestPatchUpdateSubmitter(t *testing.T) {
 	s := newTestServer(t)
 	projID := s.insertProject(t)
