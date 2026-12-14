@@ -5,7 +5,11 @@
 
 package web
 
-import "github.com/getpatchwork/patchwork/pkg/db"
+import (
+	"time"
+
+	"github.com/getpatchwork/patchwork/pkg/db"
+)
 
 type breadcrumb struct {
 	Label string
@@ -92,4 +96,14 @@ templ layout(title string, crumbs []breadcrumb, pc pageContext) {
 			</footer>
 		</body>
 	</html>
+}
+
+// localDate and localDateTime print a UTC date which script.js rewrites in
+// the browser time zone.
+templ localDate(t time.Time) {
+	<time datetime={ t.UTC().Format(time.RFC3339) } data-local="date">{ t.UTC().Format("2006-01-02") }</time>
+}
+
+templ localDateTime(t time.Time) {
+	<time datetime={ t.UTC().Format(time.RFC3339) } data-local="datetime">{ t.UTC().Format("Jan. 2, 2006, 15:04. UTC") }</time>
 }

@@ -72,7 +72,7 @@ templ todoListPage(pc pageContext, project db.Project, patches []db.Patch) {
 										{ p.Name }
 									</a>
 								</td>
-								<td>{ p.Date.Format("2006-01-02") }</td>
+								<td>@localDate(p.Date)</td>
 								<td>
 									if p.Submitter != nil {
 										<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", project.Linkname, url.QueryEscape(p.Submitter.Email))) }>

@@ -282,7 +282,7 @@ templ patchRow(d *patchListData, p *db.Patch) {
 	<td class="col-checks">
 		@checkCounts(p.CheckCounts)
 	</td>
-	<td class="col-date">{ p.Date.Format("2006-01-02") }</td>
+	<td class="col-date">@localDate(p.Date)</td>
 	<td class="col-submitter">
 		if p.Submitter != nil {
 			<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", d.Project.Linkname, url.QueryEscape(p.Submitter.Email))) }>

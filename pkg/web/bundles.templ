@@ -143,7 +143,7 @@ templ bundleDetailPage(d bundleDetailData) {
 											<td><input type="checkbox" name="patch_id" value={ fmt.Sprintf("%d", p.ID) }/></td>
 										}
 										<td><a href={ templ.SafeURL(patchURL(d.Bundle.Project.Linkname, p.Msgid)) }>{ p.Name }</a></td>
-										<td>{ p.Date.Format("2006-01-02") }</td>
+										<td>@localDate(p.Date)</td>
 										<td>
 											if p.Submitter != nil {
 												<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", d.Bundle.Project.Linkname, url.QueryEscape(p.Submitter.Email))) }>{ personName(p.Submitter) }</a>
@@ -176,7 +176,7 @@ templ bundleDetailPage(d bundleDetailData) {
 							for _, p := range d.Patches {
 								<tr>
 									<td><a href={ templ.SafeURL(patchURL(d.Bundle.Project.Linkname, p.Msgid)) }>{ p.Name }</a></td>
-									<td>{ p.Date.Format("2006-01-02") }</td>
+									<td>@localDate(p.Date)</td>
 									<td>
 										if p.Submitter != nil {
 											<a href={ templ.SafeURL(fmt.Sprintf("/project/%s/list/?submitter=%s", d.Bundle.Project.Linkname, url.QueryEscape(p.Submitter.Email))) }>{ personName(p.Submitter) }</a>

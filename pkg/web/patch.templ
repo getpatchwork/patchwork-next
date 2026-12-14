@@ -280,7 +280,7 @@ templ patchDetailPage(d patchDetailData) {
 			if d.Patch.Submitter != nil {
 				@personDisplay(d.Patch.Submitter, &d.Project)
 			}
-			<span>{ d.Patch.Date.Format("Jan. 2, 2006, 15:04. UTC") }</span>
+			<span>@localDateTime(d.Patch.Date)</span>
 		</comment-header>
 		<pre>
 			@templ.Raw(highlightMessage(commitMessage(d.Patch)))
@@ -293,7 +293,7 @@ templ patchDetailPage(d patchDetailData) {
 						if c.Submitter != nil {
 							@personDisplay(c.Submitter, &d.Project)
 						}
-						<span>{ c.Date.Format("Jan. 2, 2006, 15:04. UTC") }</span>
+						<span>@localDateTime(c.Date)</span>
 						if c.Addressed != nil {
 							if *c.Addressed {
 								<span class="addressed">addressed</span>

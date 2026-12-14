@@ -40,7 +40,7 @@ templ coverDetailPage(d coverDetailData) {
 					</tr>
 					<tr>
 						<th>Date</th>
-						<td>{ d.Cover.Date.Format(time.RFC1123Z) }</td>
+						<td>{ d.Cover.Date.UTC().Format(time.RFC1123Z) }</td>
 					</tr>
 					<tr>
 						<th>Headers</th>
@@ -100,7 +100,7 @@ templ coverDetailPage(d coverDetailData) {
 				if d.Cover.Submitter != nil {
 					@personDisplay(d.Cover.Submitter, &d.Project)
 				}
-				<span>{ d.Cover.Date.Format("Jan. 2, 2006, 15:04. UTC") }</span>
+				<span>@localDateTime(d.Cover.Date)</span>
 			</comment-header>
 		}
 		<pre>
@@ -114,7 +114,7 @@ templ coverDetailPage(d coverDetailData) {
 						if c.Submitter != nil {
 							@personDisplay(c.Submitter, &d.Project)
 						}
-						<span>{ c.Date.Format("Jan. 2, 2006, 15:04. UTC") }</span>
+						<span>@localDateTime(c.Date)</span>
 						if c.Addressed != nil {
 							if *c.Addressed {
 								<span class="addressed">addressed</span>
