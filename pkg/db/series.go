@@ -234,7 +234,7 @@ func (q *Queries) LoadPatchSeries(patches []Patch) error {
 		if patches[i].SeriesID != nil {
 			if s, ok := byID[*patches[i].SeriesID]; ok {
 				patches[i].SeriesList = []SeriesRef{
-					{ID: s.ID, Name: s.Name},
+					{ID: s.ID, Name: s.Name, Date: s.Date, Version: s.Version},
 				}
 			}
 		}
@@ -270,7 +270,7 @@ func (q *Queries) LoadCoverSeries(covers []Cover) error {
 	for i := range covers {
 		if s, ok := byCover[covers[i].ID]; ok {
 			covers[i].SeriesList = []SeriesRef{
-				{ID: s.ID, Name: s.Name},
+				{ID: s.ID, Name: s.Name, Date: s.Date, Version: s.Version},
 			}
 		}
 		if covers[i].SeriesList == nil {

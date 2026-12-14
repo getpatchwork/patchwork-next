@@ -171,13 +171,8 @@ func coverToListResponse(c *db.Cover, base string) CoverListResponse {
 	if c.Submitter != nil {
 		r.Submitter = personToEmbedded(c.Submitter, base)
 	}
-	for _, s := range c.SeriesList {
-		r.Series = append(r.Series, SeriesEmbedded{
-			ID:   s.ID,
-			URL:  fmt.Sprintf("%s/series/%d", base, s.ID),
-			Name: s.Name,
-			Mbox: fmt.Sprintf("%s/series/%d/mbox", base, s.ID),
-		})
+	for i := range c.SeriesList {
+		r.Series = append(r.Series, seriesToEmbedded(&c.SeriesList[i], c.Project, base))
 	}
 	return r
 }

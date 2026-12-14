@@ -401,13 +401,8 @@ func patchToListResponse(p *db.Patch, base string) PatchListResponse {
 			Name: ref.Name,
 		})
 	}
-	for _, ref := range p.SeriesList {
-		r.Series = append(r.Series, SeriesEmbedded{
-			ID:   ref.ID,
-			URL:  fmt.Sprintf("%s/series/%d", base, ref.ID),
-			Name: ref.Name,
-			Mbox: fmt.Sprintf("%s/series/%d/mbox", base, ref.ID),
-		})
+	for i := range p.SeriesList {
+		r.Series = append(r.Series, seriesToEmbedded(&p.SeriesList[i], p.Project, base))
 	}
 	if r.Series == nil {
 		r.Series = []SeriesEmbedded{}

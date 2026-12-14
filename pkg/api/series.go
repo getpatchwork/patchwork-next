@@ -229,8 +229,7 @@ func seriesToResponse(s *db.Series, base string) SeriesResponse {
 	}
 	if s.Project != nil {
 		r.Project = projectToEmbedded(s.Project, base)
-		r.WebURL = strp(fmt.Sprintf("%s/project/%s/list?series=%d",
-			webBase(base), url.PathEscape(s.Project.Linkname), s.ID))
+		r.WebURL = strp(seriesWebURL(base, s.Project.Linkname, s.ID))
 	}
 	if s.Submitter != nil {
 		r.Submitter = personToEmbedded(s.Submitter, base)
@@ -254,6 +253,26 @@ func seriesToResponse(s *db.Series, base string) SeriesResponse {
 	}
 	r.Metadata = &meta
 	return r
+}
+
+func seriesToEmbedded(s *db.SeriesRef, project *db.Project, base string) SeriesEmbedded {
+	e := SeriesEmbedded{
+		ID:      s.ID,
+		URL:     fmt.Sprintf("%s/series/%d", base, s.ID),
+		Name:    s.Name,
+		Date:    s.Date.Format("2006-01-02T15:04:05"),
+		Version: s.Version,
+		Mbox:    fmt.Sprintf("%s/series/%d/mbox", base, s.ID),
+	}
+	if project != nil {
+		e.WebURL = strp(seriesWebURL(base, project.Linkname, s.ID))
+	}
+	return e
+}
+
+func seriesWebURL(base, linkname string, id int) string {
+	return fmt.Sprintf("%s/project/%s/list?series=%d",
+		webBase(base), url.PathEscape(linkname), id)
 }
 
 func patchToEmbedded(p *db.Patch, project *db.Project, base string) PatchEmbedded {

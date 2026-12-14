@@ -211,9 +211,11 @@ type PatchRef struct {
 }
 
 type SeriesRef struct {
-	ID   int     `json:"id"`
-	URL  string  `json:"url,omitempty"`
-	Name *string `json:"name"`
+	ID      int       `json:"id"`
+	URL     string    `json:"url,omitempty"`
+	Name    *string   `json:"name"`
+	Date    time.Time `json:"date"`
+	Version int       `json:"version"`
 }
 
 type Patch struct {

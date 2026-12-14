@@ -491,3 +491,23 @@ func TestPatchUpdateForm(t *testing.T) {
 	assert.Equal(t, true, result["archived"])
 	assertNested(t, result, "delegate", "id")
 }
+
+func TestPatchEmbeddedSeries(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	personID := s.insertPerson(t, "test@example.com", "Test Author")
+	seriesID := s.insertSeries(t, projID, personID, "embedded")
+	s.exec(t, `UPDATE series SET version = 3, date = '2020-01-02 03:04:05' WHERE id = ?`, seriesID)
+	patchID := s.insertPatch(t, projID, "<pes@test>", "p")
+	s.exec(t, `UPDATE patch SET series_id = ?, number = 1 WHERE id = ?`, seriesID, patchID)
+
+	p := getOne(t, s, fmt.Sprintf("/api/1.4/patches/%d", patchID))
+	series := p["series"].([]any)
+	require.Len(t, series, 1)
+	e := series[0].(map[string]any)
+	assertValue(t, e, "id", float64(seriesID))
+	assertValue(t, e, "name", "embedded")
+	assertValue(t, e, "version", float64(3))
+	assertValue(t, e, "date", "2020-01-02T03:04:05")
+	assertContains(t, e, "web_url", fmt.Sprintf("/project/test-project/list?series=%d", seriesID))
+}
