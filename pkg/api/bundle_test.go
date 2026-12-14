@@ -167,6 +167,30 @@ func TestBundleFilterProject(t *testing.T) {
 	assert.Len(t, items, 0)
 }
 
+func TestBundleSearchOrder(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	userID := s.insertUser(t, "bso", "bso@test")
+	s.exec(t, `INSERT INTO bundle (owner_id, project_id, name, public)
+		VALUES (?, ?, 'net', true), (?, ?, 'crypto', true),
+		(?, ?, 'crypto-v2', true)`,
+		userID, projID, userID, projID, userID, projID)
+
+	names := func(items []map[string]any) []any {
+		var n []any
+		for _, it := range items {
+			n = append(n, it["name"])
+		}
+		return n
+	}
+	assert.Equal(t, []any{"crypto", "crypto-v2"},
+		names(getList(t, s, "/api/1.4/bundles/?q=crypto&order=name")))
+	assert.Equal(t, []any{"crypto-v2", "crypto"},
+		names(getList(t, s, "/api/1.4/bundles/?q=crypto&order=-name")))
+	assert.Equal(t, []any{"net"},
+		names(getList(t, s, "/api/1.4/bundles/?q=net")))
+}
+
 // --- Create ---
 
 func TestBundleCreateAnonymous(t *testing.T) {

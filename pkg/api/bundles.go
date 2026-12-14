@@ -60,6 +60,7 @@ func registerBundleRoutes(api huma.API, h *handler, prefix string, mw huma.Middl
 
 type ListBundlesInput struct {
 	PageParams
+	SearchParams
 	Project string   `query:"project" doc:"Project ID or linkname"`
 	Owner   []string `query:"owner,explode" doc:"Owner IDs or usernames"`
 	Public  string   `query:"public" enum:"true,false," doc:"Public filter"`
@@ -95,11 +96,12 @@ func (h *handler) ListBundles(
 	}
 
 	offset, perPage := input.offsetPage(h.cfg)
+	order := input.orderExpr("bundle", "bundle.id ASC", "id", "name")
 
 	var bundles []db.Bundle
 	if err := q.Model(&bundles).
 		Relation("Owner").Relation("Project").
-		OrderExpr("bundle.id ASC").Offset(offset).Limit(perPage).Scan(ctx); err != nil {
+		OrderExpr(order).Offset(offset).Limit(perPage).Scan(ctx); err != nil {
 		log.Errorf("list bundles: %v", err)
 		return nil, huma.Error500InternalServerError("Internal error.")
 	}
@@ -341,6 +343,9 @@ func applyBundleFilters(q *bun.SelectQuery, input *ListBundlesInput) *bun.Select
 		"SELECT id FROM auth_user WHERE username IN (?0)", input.Owner)
 	if input.Public != "" {
 		q = q.Where("bundle.public = ?", input.Public == "true")
+	}
+	if input.Q != "" {
+		q = q.Where("bundle.name LIKE ?", "%"+input.Q+"%")
 	}
 	return q
 }
