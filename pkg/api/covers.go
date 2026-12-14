@@ -154,7 +154,7 @@ func coverToListResponse(c *db.Cover, base string) CoverListResponse {
 		ID:       c.ID,
 		URL:      fmt.Sprintf("%s/covers/%d", base, c.ID),
 		Msgid:    c.Msgid,
-		Date:     c.Date,
+		Date:     c.Date.UTC(),
 		Name:     c.Name,
 		Mbox:     fmt.Sprintf("%s/covers/%d/mbox", base, c.ID),
 		Comments: strp(fmt.Sprintf("%s/covers/%d/comments", base, c.ID)),

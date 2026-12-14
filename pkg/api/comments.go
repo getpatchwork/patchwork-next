@@ -335,7 +335,7 @@ func patchCommentToResponse(c *db.PatchComment, base string) CommentResponse {
 	r := CommentResponse{
 		ID:        c.ID,
 		Msgid:     c.Msgid,
-		Date:      c.Date,
+		Date:      c.Date.UTC(),
 		Subject:   c.Subject,
 		Content:   "",
 		Headers:   parseHeadersMap(c.Headers),
@@ -357,7 +357,7 @@ func coverCommentToResponse(c *db.CoverComment, base string) CommentResponse {
 	r := CommentResponse{
 		ID:        c.ID,
 		Msgid:     c.Msgid,
-		Date:      c.Date,
+		Date:      c.Date.UTC(),
 		Subject:   c.Subject,
 		Content:   "",
 		Headers:   parseHeadersMap(c.Headers),

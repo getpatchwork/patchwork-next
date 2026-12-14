@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/uptrace/bun"
@@ -217,7 +218,7 @@ func seriesToResponse(s *db.Series, base string) SeriesResponse {
 		ID:            s.ID,
 		URL:           fmt.Sprintf("%s/series/%d", base, s.ID),
 		Name:          s.Name,
-		Date:          s.Date,
+		Date:          s.Date.UTC(),
 		Version:       s.Version,
 		Total:         s.Total,
 		ReceivedTotal: s.ReceivedTotal,
@@ -260,7 +261,7 @@ func seriesToEmbedded(s *db.SeriesRef, project *db.Project, base string) SeriesE
 		ID:      s.ID,
 		URL:     fmt.Sprintf("%s/series/%d", base, s.ID),
 		Name:    s.Name,
-		Date:    s.Date.Format("2006-01-02T15:04:05"),
+		Date:    s.Date.UTC().Format(time.RFC3339),
 		Version: s.Version,
 		Mbox:    fmt.Sprintf("%s/series/%d/mbox", base, s.ID),
 	}
@@ -280,7 +281,7 @@ func patchToEmbedded(p *db.Patch, project *db.Project, base string) PatchEmbedde
 		ID:    p.ID,
 		URL:   fmt.Sprintf("%s/patches/%d", base, p.ID),
 		Msgid: p.Msgid,
-		Date:  p.Date.Format("2006-01-02T15:04:05"),
+		Date:  p.Date.UTC().Format(time.RFC3339),
 		Name:  p.Name,
 		Mbox:  fmt.Sprintf("%s/patches/%d/mbox", base, p.ID),
 	}
@@ -299,7 +300,7 @@ func coverToEmbedded(c *db.Cover, project *db.Project, base string) CoverEmbedde
 		ID:    c.ID,
 		URL:   fmt.Sprintf("%s/covers/%d", base, c.ID),
 		Msgid: c.Msgid,
-		Date:  c.Date.Format("2006-01-02T15:04:05"),
+		Date:  c.Date.UTC().Format(time.RFC3339),
 		Name:  c.Name,
 		Mbox:  fmt.Sprintf("%s/covers/%d/mbox", base, c.ID),
 	}

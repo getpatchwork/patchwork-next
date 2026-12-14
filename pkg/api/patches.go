@@ -358,7 +358,7 @@ func patchToListResponse(p *db.Patch, base string) PatchListResponse {
 		ID:        p.ID,
 		URL:       fmt.Sprintf("%s/patches/%d", base, p.ID),
 		Msgid:     p.Msgid,
-		Date:      p.Date,
+		Date:      p.Date.UTC(),
 		Name:      p.Name,
 		CommitRef: p.CommitRef,
 		PullURL:   p.PullURL,

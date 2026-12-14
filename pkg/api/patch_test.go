@@ -508,6 +508,6 @@ func TestPatchEmbeddedSeries(t *testing.T) {
 	assertValue(t, e, "id", float64(seriesID))
 	assertValue(t, e, "name", "embedded")
 	assertValue(t, e, "version", float64(3))
-	assertValue(t, e, "date", "2020-01-02T03:04:05")
+	assertValue(t, e, "date", "2020-01-02T03:04:05Z")
 	assertContains(t, e, "web_url", fmt.Sprintf("/project/test-project/list?series=%d", seriesID))
 }

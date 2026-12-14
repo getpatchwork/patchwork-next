@@ -345,7 +345,7 @@ func checkToResponse(c *db.Check, base string) CheckResponse {
 	r := CheckResponse{
 		ID:      c.ID,
 		URL:     c.URL,
-		Date:    c.Date,
+		Date:    c.Date.UTC(),
 		State:   checkStateNames[c.State],
 		Context: c.Context,
 	}

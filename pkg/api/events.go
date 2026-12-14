@@ -9,8 +9,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/uptrace/bun"
@@ -137,17 +137,8 @@ func buildEventPayload(e *db.Event, base string) map[string]any {
 	}
 	if e.Series != nil {
 		s := e.Series
-		series := map[string]any{
-			"id": s.ID, "name": s.Name,
-			"date": s.Date, "version": s.Version,
-			"url":  fmt.Sprintf("%s/series/%d", base, s.ID),
-			"mbox": fmt.Sprintf("%s/series/%d/mbox", base, s.ID),
-		}
-		if e.Project != nil {
-			series["web_url"] = fmt.Sprintf("%s/project/%s/list?series=%d",
-				webBase(base), url.PathEscape(e.Project.Linkname), s.ID)
-		}
-		m["series"] = series
+		ref := db.SeriesRef{ID: s.ID, Name: s.Name, Date: s.Date, Version: s.Version}
+		m["series"] = seriesToEmbedded(&ref, e.Project, base)
 	}
 	if e.Cover != nil {
 		m["cover"] = coverToEmbedded(e.Cover, e.Project, base)
@@ -155,7 +146,7 @@ func buildEventPayload(e *db.Event, base string) map[string]any {
 	if e.PatchComment != nil {
 		c := e.PatchComment
 		comment := map[string]any{
-			"id": c.ID, "msgid": c.Msgid, "date": c.Date,
+			"id": c.ID, "msgid": c.Msgid, "date": c.Date.UTC().Format(time.RFC3339),
 			"url": fmt.Sprintf("%s/patches/%d/comments/%d", base, c.PatchID, c.ID),
 		}
 		if e.Patch != nil && e.Project != nil {
@@ -167,7 +158,7 @@ func buildEventPayload(e *db.Event, base string) map[string]any {
 	if e.CoverComment != nil {
 		c := e.CoverComment
 		comment := map[string]any{
-			"id": c.ID, "msgid": c.Msgid, "date": c.Date,
+			"id": c.ID, "msgid": c.Msgid, "date": c.Date.UTC().Format(time.RFC3339),
 			"url": fmt.Sprintf("%s/covers/%d/comments/%d", base, c.CoverID, c.ID),
 		}
 		if e.Cover != nil && e.Project != nil {
@@ -210,7 +201,7 @@ func eventToResponse(e *db.Event, base string) EventResponse {
 	r := EventResponse{
 		ID:       e.ID,
 		Category: e.Category,
-		Date:     e.Date,
+		Date:     e.Date.UTC(),
 		Payload:  buildEventPayload(e, base),
 	}
 	if e.Project != nil {

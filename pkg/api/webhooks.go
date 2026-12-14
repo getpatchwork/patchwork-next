@@ -267,6 +267,6 @@ func webhookToResponse(w *db.Webhook, _ int, _ string) WebhookResponse {
 		URL:     w.URL,
 		Events:  w.Events,
 		Active:  w.Active,
-		Created: w.Created,
+		Created: w.Created.UTC(),
 	}
 }
