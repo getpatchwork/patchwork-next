@@ -160,8 +160,8 @@ func TestPatchList(t *testing.T) {
 	assertNested(t, p, "project", "id")
 	assertNested(t, p, "project", "name")
 
-	// api returns state as a plain string
-	assertValue(t, p, "state", "New")
+	// api returns the state slug
+	assertValue(t, p, "state", "new")
 
 	seriesList := p["series"].([]any)
 	assert.Len(t, seriesList, 0)
@@ -284,7 +284,7 @@ func TestPatchUpdateMaintainer(t *testing.T) {
 
 	var result map[string]any
 	decodeJSON(t, resp, &result)
-	assert.Equal(t, "Accepted", result["state"])
+	assert.Equal(t, "accepted", result["state"])
 }
 
 func TestPatchUpdateNonMaintainer(t *testing.T) {
@@ -313,7 +313,7 @@ func TestPatchUpdateSubmitter(t *testing.T) {
 	require.Equal(t, 200, resp.StatusCode)
 	var result map[string]any
 	decodeJSON(t, resp, &result)
-	assert.Equal(t, "Accepted", result["state"])
+	assert.Equal(t, "accepted", result["state"])
 }
 
 func TestPatchUpdateDelegate(t *testing.T) {
@@ -329,7 +329,7 @@ func TestPatchUpdateDelegate(t *testing.T) {
 	require.Equal(t, 200, resp.StatusCode)
 	var result map[string]any
 	decodeJSON(t, resp, &result)
-	assert.Equal(t, "Accepted", result["state"])
+	assert.Equal(t, "accepted", result["state"])
 }
 
 func TestPatchUpdateState(t *testing.T) {
@@ -347,7 +347,7 @@ func TestPatchUpdateState(t *testing.T) {
 
 	var result map[string]any
 	decodeJSON(t, resp, &result)
-	assert.Equal(t, "RFC", result["state"])
+	assert.Equal(t, "rfc", result["state"])
 }
 
 func TestPatchUpdateStateSlug(t *testing.T) {
@@ -363,7 +363,7 @@ func TestPatchUpdateStateSlug(t *testing.T) {
 	require.Equal(t, 200, resp.StatusCode)
 	var result map[string]any
 	decodeJSON(t, resp, &result)
-	assert.Equal(t, "Under Review", result["state"])
+	assert.Equal(t, "under-review", result["state"])
 }
 
 func TestPatchWebURL(t *testing.T) {
@@ -487,7 +487,7 @@ func TestPatchUpdateForm(t *testing.T) {
 
 	var result map[string]any
 	decodeJSON(t, resp, &result)
-	assert.Equal(t, "Accepted", result["state"])
+	assert.Equal(t, "accepted", result["state"])
 	assert.Equal(t, true, result["archived"])
 	assertNested(t, result, "delegate", "id")
 }

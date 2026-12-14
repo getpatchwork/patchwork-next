@@ -374,7 +374,7 @@ func patchToListResponse(p *db.Patch, base string) PatchListResponse {
 		r.Hash = *p.Hash
 	}
 	if p.State != nil {
-		r.State = p.State.Name
+		r.State = p.State.Slug
 	}
 	if p.Project != nil {
 		r.Project = projectToEmbedded(p.Project, base)

@@ -74,7 +74,7 @@ api_patch "patches/$pid" "$TOKEN" '{"state":"under review"}'
 assert_http 200
 api_get "patches/$pid"
 assert_http 200
-assert_eq "Under Review" "$(printf '%s' "$HTTP_BODY" | jq -r '.state')" "patch state"
+assert_eq "under-review" "$(printf '%s' "$HTTP_BODY" | jq -r '.state')" "patch state"
 
 section "webhooks from API writes"
 wait_webhook check-created 1 15
