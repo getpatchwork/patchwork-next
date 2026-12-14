@@ -111,18 +111,14 @@ Create a new user. Prompts for a password interactively.
 
    Email address.
 
-.. option:: --admin
-
-   Grant admin privileges.
-
 ``pw admin user update <username> ...``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. program:: pw admin user update
 
 Update a user's username (``--new-username``), email, first and last names,
-admin and active status, and display/email preferences. Pass ``--no-admin``,
-``--no-active``, ``--no-send-email``, or ``--no-show-ids`` to turn off a flag.
+active status, and display/email preferences. Pass ``--no-active``,
+``--no-send-email``, or ``--no-show-ids`` to turn off a flag.
 Use ``pw admin user passwd`` to change the password.
 
 .. option:: <username>
@@ -144,10 +140,6 @@ Use ``pw admin user passwd`` to change the password.
 .. option:: --last-name <name>
 
    Change the last name.
-
-.. option:: --admin, --no-admin
-
-   Grant or revoke admin privileges.
 
 .. option:: --active, --no-active
 

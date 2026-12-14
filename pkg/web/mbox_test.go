@@ -28,10 +28,10 @@ func TestPrivateBundleMbox(t *testing.T) {
 	require.NoError(t, migrations.RunMigrations(context.Background(), database))
 
 	ctx := context.Background()
-	_, err = database.NewRaw(`INSERT INTO auth_user (username, email, password, is_admin,
+	_, err = database.NewRaw(`INSERT INTO auth_user (username, email, password,
 		is_active, date_joined, first_name, last_name, send_email, items_per_page, show_ids)
-		VALUES ('owner', 'owner@test', '', false, true, CURRENT_TIMESTAMP, '', '', false, 0, false),
-		('other', 'other@test', '', false, true, CURRENT_TIMESTAMP, '', '', false, 0, false)`).Exec(ctx)
+		VALUES ('owner', 'owner@test', '', true, CURRENT_TIMESTAMP, '', '', false, 0, false),
+		('other', 'other@test', '', true, CURRENT_TIMESTAMP, '', '', false, 0, false)`).Exec(ctx)
 	require.NoError(t, err)
 	_, err = database.NewRaw(`INSERT INTO project (linkname, name, listid, listemail, subject_match,
 		web_url, scm_url, webscm_url, list_archive_url, list_archive_url_format,

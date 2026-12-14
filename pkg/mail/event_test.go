@@ -121,10 +121,10 @@ func TestWebhookDelivery(t *testing.T) {
 	bgCtx := context.Background()
 
 	database.NewRaw(`
-		INSERT INTO auth_user (username, email, password, is_admin,
+		INSERT INTO auth_user (username, email, password,
 			is_active, date_joined, first_name, last_name,
 			send_email, items_per_page, show_ids)
-		VALUES ('webhookuser', 'webhook@test', '', false,
+		VALUES ('webhookuser', 'webhook@test', '',
 			true, datetime('now'), '', '',
 			false, 100, false)
 	`).Exec(bgCtx)

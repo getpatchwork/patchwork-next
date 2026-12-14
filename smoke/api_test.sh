@@ -22,7 +22,7 @@ assert_nonempty() {
 
 db_init
 pw admin project create -n "Smoke" -l smoke -i "$LISTID" -e list@example.com
-pw admin user create -u admin -e admin@example.com --admin < <(set_password)
+pw admin user create -u admin -e admin@example.com < <(set_password)
 pw admin maintainer add smoke admin
 # Tokens cannot be created through the admin CLI, so inject one directly.
 sqlite3 -init /dev/null "$DB" <<EOF

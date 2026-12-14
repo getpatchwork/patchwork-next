@@ -338,11 +338,11 @@ var dstColumns = map[string][]string{
 // at runtime: expanded to "e.column" if the column exists in the
 // source table, or "NULL AS column" otherwise.
 var customQueries = map[string]string{
-	// Django auth_user has is_staff (dropped) and is_superuser (renamed
-	// to is_admin). Profile columns are merged from patchwork_userprofile.
+	// Django auth_user has is_staff and is_superuser (both dropped).
+	// Profile columns are merged from patchwork_userprofile.
 	"auth_user": `SELECT u.id, u.username, u.password,
 		u.first_name, u.last_name, u.email,
-		u.is_superuser AS is_admin, u.is_active,
+		u.is_active,
 		u.date_joined, u.last_login,
 		COALESCE(p.send_email, false) AS send_email,
 		COALESCE(p.items_per_page, 100) AS items_per_page,

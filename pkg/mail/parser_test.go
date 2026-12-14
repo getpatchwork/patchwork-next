@@ -215,10 +215,10 @@ func TestDelegateRequest(t *testing.T) {
 	makeMaintainer(t, database, "test-author@example.com", proj.ID)
 
 	database.NewRaw(`
-		INSERT INTO auth_user (username, email, password, is_admin,
+		INSERT INTO auth_user (username, email, password,
 			is_active, date_joined, first_name, last_name,
 			send_email, items_per_page, show_ids)
-		VALUES ('testuser', 'delegate@example.com', '', false,
+		VALUES ('testuser', 'delegate@example.com', '',
 			true, datetime('now'), '', '',
 			false, 100, false)
 	`).Exec(context.Background())

@@ -34,7 +34,6 @@ type UserUpdateCmd struct {
 	Email        *string `help:"Email address."`
 	FirstName    *string `name:"first-name" help:"First name."`
 	LastName     *string `name:"last-name" help:"Last name."`
-	Admin        *bool   `negatable:"" help:"Grant admin privileges."`
 	Active       *bool   `negatable:"" help:"Allow login."`
 	SendEmail    *bool   `name:"send-email" negatable:"" help:"Send notification emails."`
 	ItemsPerPage *int    `name:"items-per-page" help:"Items per page."`
@@ -67,10 +66,6 @@ func (c *UserUpdateCmd) Run(ctx context.Context) error {
 	}
 	if c.LastName != nil {
 		q = q.Set("last_name = ?", *c.LastName)
-		updated = true
-	}
-	if c.Admin != nil {
-		q = q.Set("is_admin = ?", *c.Admin)
 		updated = true
 	}
 	if c.Active != nil {
@@ -117,11 +112,10 @@ func (c *UserListCmd) Run(ctx context.Context) error {
 	}
 
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintf(w, "ID\tUSERNAME\tEMAIL\tACTIVE\tADMIN\n")
+	fmt.Fprintf(w, "ID\tUSERNAME\tEMAIL\tACTIVE\n")
 	for _, u := range users {
-		fmt.Fprintf(w, "%d\t%s\t%s\t%v\t%v\n",
-			u.ID, u.Username, u.Email,
-			u.IsActive, u.IsAdmin)
+		fmt.Fprintf(w, "%d\t%s\t%s\t%v\n",
+			u.ID, u.Username, u.Email, u.IsActive)
 	}
 	return w.Flush()
 }
@@ -129,7 +123,6 @@ func (c *UserListCmd) Run(ctx context.Context) error {
 type UserCreateCmd struct {
 	Username string `short:"u" help:"Username."`
 	Email    string `short:"e" help:"Email address."`
-	Admin    bool   `help:"Grant admin privileges."`
 }
 
 func (c *UserCreateCmd) Run(ctx context.Context) error {
@@ -176,7 +169,6 @@ func (c *UserCreateCmd) Run(ctx context.Context) error {
 		Username:   c.Username,
 		Email:      c.Email,
 		Password:   db.HashPassword(password),
-		IsAdmin:    c.Admin,
 		IsActive:   true,
 		DateJoined: time.Now(),
 	}

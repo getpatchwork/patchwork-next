@@ -21,7 +21,6 @@ type User struct {
 	FirstName    string     `bun:"first_name,notnull" json:"first_name"`
 	LastName     string     `bun:"last_name,notnull" json:"last_name"`
 	Email        string     `bun:"email,notnull" json:"email"`
-	IsAdmin      bool       `bun:"is_admin,notnull" json:"-"`
 	IsActive     bool       `bun:"is_active,notnull" json:"-"`
 	DateJoined   time.Time  `bun:"date_joined,notnull" json:"-"`
 	LastLogin    *time.Time `bun:"last_login" json:"-"`

@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -89,10 +90,13 @@ func TestCSRFSecretMigration(t *testing.T) {
 	t.Cleanup(func() { database.Close() })
 	ctx := context.Background()
 	require.NoError(t, migrations.RunMigrations(ctx, database))
-	_, err = database.NewDropTable().Model((*db.CSRFSecret)(nil)).Exec(ctx)
-	require.NoError(t, err)
-	_, err = database.NewDelete().Model((*migrations.SchemaMigration)(nil)).Where("num = 5").Exec(ctx)
-	require.NoError(t, err)
+	// Roll back to just before the migration that adds csrf_secret.
+	for _, m := range slices.Backward(migrations.ListMigrations(ctx, database)) {
+		if m.Num < 5 {
+			break
+		}
+		require.NoError(t, migrations.Rollback(ctx, database))
+	}
 	require.NoError(t, migrations.RunMigrations(ctx, database))
 	NewRouter(cfg, database, nil, "test")
 }

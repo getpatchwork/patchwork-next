@@ -43,7 +43,7 @@ Command Mapping
    * - Django (old)
      - Go (new)
    * - `manage.py createsuperuser`
-     - `pw admin user create --admin`
+     - `pw admin user create`
    * - `manage.py migrate`
      - `pw db sync`
    * - `manage.py parsemail`
@@ -56,6 +56,8 @@ Command Mapping
      - no equivalent
    * - Django admin panel (`/admin`)
      - `pw admin` subcommands
+   * - superuser and staff status
+     - dropped, use `pw admin maintainer add`
    * - `production.py` settings
      - `patchwork.toml`
    * - gunicorn/uwsgi + nginx

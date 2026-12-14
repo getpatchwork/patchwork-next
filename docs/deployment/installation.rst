@@ -103,14 +103,14 @@ Create the database schema and seed default data:
    $ pw db sync
 
 
-Create an Admin User
---------------------
+Create a User
+-------------
 
-Create a user account with admin privileges:
+Create a user account:
 
 .. code-block:: console
 
-   $ pw admin user create --admin -u admin -e admin@example.com
+   $ pw admin user create -u admin -e admin@example.com
 
 The command will prompt for a password interactively.
 
@@ -127,6 +127,13 @@ Create your first project:
         -l my-project \
         -i my-project.example.com \
         -e patches@example.com
+
+Make the user a maintainer of the project so that it can change patch
+states, delegates and other project settings:
+
+.. code-block:: console
+
+   $ pw admin maintainer add my-project admin
 
 
 Running Services

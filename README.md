@@ -34,13 +34,15 @@ Generate a configuration file and edit it:
     pw config > /etc/patchwork.toml
     vim /etc/patchwork.toml
 
-Initialize the database, create an admin user and a project:
+Initialize the database, create a user and a project, and make the user
+a maintainer of the project:
 
     pw db sync
-    pw admin user create --admin -u admin -e admin@example.com
+    pw admin user create -u admin -e admin@example.com
     pw admin project create \
         -n "My Project" -l my-project \
         -i my-project.example.com -e patches@example.com
+    pw admin maintainer add my-project admin
 
 Start the services:
 

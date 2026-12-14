@@ -34,9 +34,9 @@ func TestPatchStateChangedURL(t *testing.T) {
 	require.NoError(t, migrations.RunMigrations(ctx, database))
 
 	var userID int
-	err = database.NewRaw(`INSERT INTO auth_user (username, email, password, is_admin,
+	err = database.NewRaw(`INSERT INTO auth_user (username, email, password,
 		is_active, date_joined, first_name, last_name, send_email, items_per_page, show_ids)
-		VALUES ('dev', 'dev@example.com', '', false, true, CURRENT_TIMESTAMP, '', '',
+		VALUES ('dev', 'dev@example.com', '', true, CURRENT_TIMESTAMP, '', '',
 		true, 0, false) RETURNING id`).Scan(ctx, &userID)
 	require.NoError(t, err)
 
