@@ -67,7 +67,7 @@ func resolveDialect(database *bun.DB, target string) schema.Dialect {
 	case "postgres":
 		return pgdialect.New()
 	case "mysql":
-		return mysqldialect.New()
+		return mysqldialect.New(mysqldialect.WithTimeLocation("UTC"))
 	case "sqlite":
 		return sqlitedialect.New()
 	default:

@@ -79,10 +79,13 @@ func Open(cfg *config.Config) (*bun.DB, error) {
 		}
 		q := u.Query()
 		q.Set("parseTime", "true")
+		// DATETIME columns carry no time zone. Always read and
+		// write them as UTC.
+		q.Set("loc", "UTC")
 		dsn = fmt.Sprintf("%stcp(%s:%s)/%s?%s",
 			userinfo, host, port, dbname, q.Encode())
 		driver = "mysql"
-		dialect = mysqldialect.New()
+		dialect = mysqldialect.New(mysqldialect.WithTimeLocation("UTC"))
 
 	case "sqlite", "sqlite3":
 		// modernc sqlite accepts file: URIs or plain paths.

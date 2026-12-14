@@ -141,3 +141,11 @@ func TestExportWriteError(t *testing.T) {
 	err = Export(ctx, database, failWriter{}, ExportOptions{})
 	require.ErrorContains(t, err, "disk full")
 }
+
+func TestExportTimesUTC(t *testing.T) {
+	tm := time.Date(2020, 1, 2, 10, 0, 0, 0, time.FixedZone("", 2*3600))
+	for _, target := range []string{"mysql", "postgres", "sqlite"} {
+		d := resolveDialect(nil, target)
+		assert.Contains(t, string(appendValue(nil, tm, d)), "2020-01-02 08:00:00", target)
+	}
+}
