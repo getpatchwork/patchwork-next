@@ -8,6 +8,7 @@ package db
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"testing"
 	"time"
@@ -117,4 +118,26 @@ func TestExportEvents(t *testing.T) {
 	assert.NotContains(t, out, `'dup-check'`)
 	assert.Contains(t, out, `'recent'`)
 	assert.Contains(t, out, `'latest-check'`)
+}
+
+type failWriter struct{}
+
+func (failWriter) Write([]byte) (int, error) {
+	return 0, errors.New("disk full")
+}
+
+func TestExportWriteError(t *testing.T) {
+	ctx := context.Background()
+
+	var cfg config.Config
+	cfg.Database.URL = "sqlite://:memory:"
+	database, err := Open(&cfg)
+	require.NoError(t, err)
+	t.Cleanup(func() { database.Close() })
+
+	_, err = database.ExecContext(ctx, `CREATE TABLE django_migrations (id INTEGER)`)
+	require.NoError(t, err)
+
+	err = Export(ctx, database, failWriter{}, ExportOptions{})
+	require.ErrorContains(t, err, "disk full")
 }

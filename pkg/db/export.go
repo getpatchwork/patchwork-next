@@ -112,6 +112,22 @@ type exporter struct {
 	verbose  bool
 }
 
+// errWriter records the first write error and discards all subsequent
+// writes so that it can be checked once after a series of writes.
+type errWriter struct {
+	w   io.Writer
+	err error
+}
+
+func (ew *errWriter) Write(p []byte) (int, error) {
+	if ew.err != nil {
+		return 0, ew.err
+	}
+	n, err := ew.w.Write(p)
+	ew.err = err
+	return n, err
+}
+
 func (e *exporter) logf(format string, args ...any) {
 	fmt.Fprintf(e.progress, format+"\n", args...)
 }
@@ -128,6 +144,8 @@ func Export(ctx context.Context, database *bun.DB, w io.Writer, opts ExportOptio
 		return fmt.Errorf("not a Django database (django_migrations table not found)")
 	}
 
+	ew := &errWriter{w: w}
+	w = ew
 	e := &exporter{
 		db:       database,
 		w:        w,
@@ -152,6 +170,9 @@ func Export(ctx context.Context, database *bun.DB, w io.Writer, opts ExportOptio
 		stmt = appendName(stmt, exportTables[i].dstName, d)
 		stmt = append(stmt, ";\n"...)
 		_, _ = w.Write(stmt)
+	}
+	if ew.err != nil {
+		return fmt.Errorf("write: %w", ew.err)
 	}
 
 	writeRows := e.exportTableRows
@@ -179,11 +200,17 @@ func Export(ctx context.Context, database *bun.DB, w io.Writer, opts ExportOptio
 		if err := writeRows(ctx, t.srcName, t.dstName, args...); err != nil {
 			return fmt.Errorf("export %s: %w", t.dstName, err)
 		}
+		if ew.err != nil {
+			return fmt.Errorf("export %s: write: %w", t.dstName, ew.err)
+		}
 	}
 
 	writeResetSequences(w, d)
 	writeEnableConstraints(w, d)
 	fmt.Fprint(w, "COMMIT;\n")
+	if ew.err != nil {
+		return fmt.Errorf("write: %w", ew.err)
+	}
 	e.logf("export completed in %s", time.Since(start).Round(time.Millisecond))
 	return nil
 }
