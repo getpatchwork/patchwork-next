@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCleanSubject(t *testing.T) {
@@ -161,16 +160,32 @@ func TestFindReferences(t *testing.T) {
 			"References":  "<AFCFCEB8EB0E24448E4EB95988BA1E531FA2EA0D@xmb-aln-x05.cisco.com> <CAE68AUOr7B5a2QvduJhH0kEHPi+sR9X3qfrtumgLxT1BK4VS+Q@mail.gmail.com> <1676591087.5291867.1368201908283.JavaMail.root@vmware.com> <20130510091549.3c064df6@nehalam.linuxnetplumber.net> <525534677.5312512.1368202896189.JavaMail.root@vmware.com>",
 		})
 		refs := FindReferences(h)
-		// In-Reply-To comes first, then References (which should
-		// not duplicate the In-Reply-To entry)
-		require.NotEmpty(t, refs, "expected references")
-		// first ref should be the In-Reply-To
-		assert.Equal(t, "<525534677.5312512.1368202896189.JavaMail.root@vmware.com>", refs[0])
-		// TODO: FindReferences should deduplicate refs that appear
-		// in both In-Reply-To and References headers. The Python
-		// version does this. For now, just check the expected
-		// refs are all present.
-		assert.GreaterOrEqual(t, len(refs), 5)
+		// In-Reply-To comes first, then References newest first,
+		// without duplicating the In-Reply-To entry.
+		want := []string{
+			"<525534677.5312512.1368202896189.JavaMail.root@vmware.com>",
+			"<20130510091549.3c064df6@nehalam.linuxnetplumber.net>",
+			"<1676591087.5291867.1368201908283.JavaMail.root@vmware.com>",
+			"<CAE68AUOr7B5a2QvduJhH0kEHPi+sR9X3qfrtumgLxT1BK4VS+Q@mail.gmail.com>",
+			"<AFCFCEB8EB0E24448E4EB95988BA1E531FA2EA0D@xmb-aln-x05.cisco.com>",
+		}
+		assert.Equal(t, want, refs)
+	})
+
+	t.Run("references without in-reply-to", func(t *testing.T) {
+		h := makeHeader(t, map[string]string{
+			"From":       "test@example.com",
+			"Subject":    "test",
+			"Message-ID": "<reply@example.com>",
+			"References": "<cover@example.com> <patch1@example.com> <patch2@example.com>",
+		})
+		refs := FindReferences(h)
+		want := []string{
+			"<patch2@example.com>",
+			"<patch1@example.com>",
+			"<cover@example.com>",
+		}
+		assert.Equal(t, want, refs)
 	})
 }
 

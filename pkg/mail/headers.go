@@ -8,6 +8,7 @@ package mail
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -137,13 +138,18 @@ func FindReferences(h *mail.Header) []string {
 			refs = append(refs, m[1])
 		}
 	}
-	// Add angle brackets back.
+	// Add angle brackets back. References are ordered from the thread
+	// root to the direct parent, walk them backwards so that the closest
+	// ancestors are tried first.
 	all := make([]string, 0, len(irp)+len(refs))
 	for _, msgid := range irp {
 		all = append(all, "<"+msgid+">")
 	}
-	for _, msgid := range refs {
-		all = append(all, "<"+msgid+">")
+	for i := len(refs) - 1; i >= 0; i-- {
+		ref := "<" + refs[i] + ">"
+		if !slices.Contains(all, ref) {
+			all = append(all, ref)
+		}
 	}
 	return all
 }
