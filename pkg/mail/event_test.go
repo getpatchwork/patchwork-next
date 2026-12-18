@@ -30,18 +30,18 @@ func TestEventCreation(t *testing.T) {
 	parseEmail(t, ctx, database, sampleDiff,
 		withSubject("[PATCH 1/2] test patch"),
 		withMsgID("<event-patch-1@test>"),
+		withInReplyTo("<event-cover@test>"),
 		withListID("test.example.com"))
 
 	parseEmail(t, ctx, database, sampleDiff,
 		withSubject("[PATCH 2/2] test patch 2"),
 		withMsgID("<event-patch-2@test>"),
-		withInReplyTo("<event-patch-1@test>"),
+		withInReplyTo("<event-cover@test>"),
 		withListID("test.example.com"))
 
 	parseEmail(t, ctx, database, "cover body\n",
 		withSubject("[PATCH 0/2] test cover"),
 		withMsgID("<event-cover@test>"),
-		withInReplyTo("<event-patch-1@test>"),
 		withListID("test.example.com"))
 
 	parseEmail(t, ctx, database, "looks good\n",

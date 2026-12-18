@@ -38,19 +38,12 @@ func (p *parser) handleCoverLetter() error {
 	}
 	p.createCoverCreatedEvent(cover)
 
-	// find existing series via reference, or create a new one
-	s, err := p.db.FindSeries(
-		p.project.ID,
-		p.author.ID,
-		[]string{p.msgid},
-		p.msgid,
-		0,
-		int(p.version),
-		int(p.total),
-		p.date,
-		seriesDelayInterval,
-	)
-	if err != nil {
+	// Only attach to an existing series if one of its patches references this
+	// very cover letter. Guessing from the sender and the series markers
+	// could hijack an unrelated series sent around the same time.
+	s, err := p.db.FindSeriesByReference(p.project.ID, p.msgid)
+	if err != nil || s.CoverLetterID != nil ||
+		s.Version != int(p.version) || s.Total != int(p.total) {
 		s = &db.Series{
 			ProjectID:   db.Ptr[int](p.project.ID),
 			Date:        p.date,

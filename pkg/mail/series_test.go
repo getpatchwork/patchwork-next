@@ -7,10 +7,12 @@ package mail
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 )
 
 func TestBaseSeriesSinglePatch(t *testing.T) {
@@ -523,6 +525,7 @@ func TestCoverNamePriority(t *testing.T) {
 	parseEmail(t, ctx, database, sampleDiff,
 		withSubject("[PATCH 1/2] the patch name"),
 		withMsgID("<covername-1@test>"),
+		withInReplyTo("<covername-0@test>"),
 		withListID("test.example.com"))
 
 	patchName := "[1/2] the patch name"
@@ -532,9 +535,95 @@ func TestCoverNamePriority(t *testing.T) {
 	parseEmail(t, ctx, database, "cover body\n",
 		withSubject("[PATCH 0/2] the cover name"),
 		withMsgID("<covername-0@test>"),
-		withInReplyTo("<covername-1@test>"),
 		withListID("test.example.com"))
 
 	name = getSeriesName(t, database)
 	assert.Equal(t, "the cover name", name)
+}
+
+// seriesCovers returns the message IDs of the cover letter and of the first
+// patch of every series, ordered by series ID.
+func seriesCovers(t *testing.T, database *bun.DB) [][2]string {
+	t.Helper()
+	var rows []struct{ Cover, Patch string }
+	err := database.NewSelect().TableExpr("series AS s").
+		ColumnExpr("COALESCE(c.msgid, '') AS cover").
+		ColumnExpr("COALESCE(p.msgid, '') AS patch").
+		Join("LEFT JOIN cover AS c ON c.id = s.cover_letter_id").
+		Join("LEFT JOIN patch AS p ON p.series_id = s.id AND p.number = 1").
+		OrderExpr("s.id").
+		Scan(context.Background(), &rows)
+	require.NoError(t, err)
+	out := make([][2]string, len(rows))
+	for i, r := range rows {
+		out[i] = [2]string{r.Cover, r.Patch}
+	}
+	return out
+}
+
+func TestCoverMatching(t *testing.T) {
+	type email struct{ msgid, subject, references string }
+
+	for name, tc := range map[string]struct {
+		emails []email
+		want   [][2]string
+	}{
+		"similar series with a cover": {
+			[]email{
+				{"<a0@test>", "[PATCH 0/2] first", ""},
+				{"<a1@test>", "[PATCH 1/2] one", "<a0@test>"},
+				{"<b0@test>", "[PATCH 0/2] second", ""},
+				{"<b1@test>", "[PATCH 1/2] two", "<b0@test>"},
+			},
+			[][2]string{{"<a0@test>", "<a1@test>"}, {"<b0@test>", "<b1@test>"}},
+		},
+		"similar series without a cover": {
+			[]email{
+				{"<a1@test>", "[PATCH 1/2] one", ""},
+				{"<b0@test>", "[PATCH 0/2] second", ""},
+				{"<b1@test>", "[PATCH 1/2] two", "<b0@test>"},
+			},
+			[][2]string{{"", "<a1@test>"}, {"<b0@test>", "<b1@test>"}},
+		},
+		"patch before its cover": {
+			[]email{
+				{"<a1@test>", "[PATCH 1/2] one", "<a0@test>"},
+				{"<a0@test>", "[PATCH 0/2] first", ""},
+			},
+			[][2]string{{"<a0@test>", "<a1@test>"}},
+		},
+		"late cover referenced by the next version": {
+			[]email{
+				{"<b1@test>", "[PATCH v2 1/2] one", "<a0@test>"},
+				{"<a0@test>", "[PATCH 0/2] first", ""},
+			},
+			[][2]string{{"", "<b1@test>"}, {"<a0@test>", ""}},
+		},
+		"late cover referenced by a resend": {
+			[]email{
+				{"<b0@test>", "[PATCH 0/2] resend", ""},
+				{"<b1@test>", "[PATCH 1/2] one", "<b0@test> <a0@test>"},
+				{"<a0@test>", "[PATCH 0/2] first", ""},
+			},
+			[][2]string{{"<b0@test>", "<b1@test>"}, {"<a0@test>", ""}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			database, ctx, _, _ := testDB(t, "test.example.com")
+			for _, e := range tc.emails {
+				content := sampleDiff
+				if strings.Contains(e.subject, " 0/") {
+					content = "cover body"
+				}
+				opts := []emailOpt{
+					withMsgID(e.msgid), withSubject(e.subject), withListID("test.example.com"),
+				}
+				if e.references != "" {
+					opts = append(opts, withReferences(e.references))
+				}
+				parseEmail(t, ctx, database, content, opts...)
+			}
+			assert.Equal(t, tc.want, seriesCovers(t, database))
+		})
+	}
 }
