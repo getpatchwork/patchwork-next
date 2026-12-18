@@ -297,8 +297,9 @@ type SeriesUpdateBody struct {
 }
 
 type CheckCreateBody struct {
-	State       string  `json:"state" enum:"pending,success,warning,fail"`
-	TargetURL   *string `json:"target_url,omitempty" format:"uri"`
+	State string `json:"state" enum:"pending,success,warning,fail"`
+	// An absolute URI or an empty string (sent by pwclient when unset).
+	TargetURL   *string `json:"target_url,omitempty" format:"uri-reference" pattern:"^$|^[a-zA-Z][a-zA-Z0-9+.-]*:"`
 	Context     string  `json:"context"`
 	Description *string `json:"description,omitempty"`
 }

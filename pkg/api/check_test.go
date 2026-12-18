@@ -223,6 +223,28 @@ func TestCreateCheckMaintainer(t *testing.T) {
 	assert.Equal(t, "ci/build", result["context"])
 }
 
+func TestCreateCheckTargetURL(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<chk-url@test>", "p")
+	userID := s.insertUser(t, "ci", "ci@test")
+	token := s.insertToken(t, userID)
+	s.makeMaintainer(t, userID, projID)
+
+	for targetURL, status := range map[string]int{
+		"":                        201,
+		"http://ci.example.com/1": 201,
+		"/relative":               422,
+		"http://bad host/":        422,
+	} {
+		resp := s.authRequest(t, "POST",
+			fmt.Sprintf("/api/1.4/patches/%d/checks", patchID), token,
+			map[string]string{"state": "success", "context": "ci", "target_url": targetURL})
+		resp.Body.Close()
+		assert.Equal(t, status, resp.StatusCode, targetURL)
+	}
+}
+
 func TestPatchCombinedCheck(t *testing.T) {
 	s := newTestServer(t)
 	projID := s.insertProject(t)
