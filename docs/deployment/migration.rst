@@ -64,6 +64,8 @@ Command Mapping
      - `pw http` + nginx
    * - XML-RPC API
      - removed, use REST API
+   * - REST API basic authentication
+     - removed, use API tokens
    * - `/etc/aliases` + `parsemail.sh`
      - postfix transport maps to `pw ingress`
 

@@ -25,6 +25,11 @@ api:
     programmatic interface. Clients that relied on XML-RPC (e.g. older versions
     of `pwclient`) should switch to the REST API via `git-pw`.
   - |
+    Basic authentication (username and password) has been removed from the
+    REST API. Clients must authenticate with an API token, generated from the
+    user profile page. `pwclient` users must replace `username` and `password`
+    with `token` in their `pwclientrc`.
+  - |
     The OpenAPI schema is now auto-generated at runtime and served at
     `/api/docs`. Static schema files are no longer shipped in the source
     tree.

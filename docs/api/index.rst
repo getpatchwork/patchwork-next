@@ -138,6 +138,8 @@ The legacy `Token` scheme is also accepted for backward compatibility:
 
    $ curl -H "Authorization: Token $token" https://patchwork.example.com/api
 
+Basic authentication (username and password) is not supported.
+
 Not all resources require authentication. Those that do will return
 `401 (Unauthorized)` if authentication is not provided.
 
