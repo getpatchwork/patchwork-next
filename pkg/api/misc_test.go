@@ -122,21 +122,50 @@ func TestOrderExpr(t *testing.T) {
 	assert.Equal(t, "t.name DESC, t.id DESC", order("-name"))
 }
 
-func TestUnversionedRedirectKeepsQuery(t *testing.T) {
+func TestUnversionedPaths(t *testing.T) {
 	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<a@test>", "a")
+	s.insertPatch(t, projID, "<b@test>", "b")
+	userID := s.insertUser(t, "unv", "unv@test")
+	token := s.insertToken(t, userID)
+	s.makeMaintainer(t, userID, projID)
 	client := &http.Client{
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
 	}
-	for _, method := range []string{"GET", "PATCH"} {
-		req, err := http.NewRequest(method, s.URL+"/api/patches/?project=foo&state=new&state=rfc", nil)
+
+	for _, tc := range []struct {
+		method, path, body string
+		status             int
+	}{
+		{"GET", "/api/patches/?project=test-project&per_page=1", "", 200},
+		{"GET", "/api/patches", "", 200},
+		{"GET", fmt.Sprintf("/api/patches/%d/mbox/", patchID), "", 200},
+		{"PATCH", fmt.Sprintf("/api/patches/%d/", patchID), `{"commit_ref":"abc"}`, 200},
+		{"POST", fmt.Sprintf("/api/patches/%d/checks/", patchID), `{"state":"success","context":"ci"}`, 201},
+		{"DELETE", "/api/patches", "", 405},
+		{"GET", "/api/nonexistent", "", 404},
+		{"GET", "/api/docs", "", 200},
+		{"GET", "/api/openapi.json", "", 200},
+	} {
+		req, err := http.NewRequest(tc.method, s.URL+tc.path, strings.NewReader(tc.body))
 		require.NoError(t, err)
+		req.Header.Set("Authorization", "Token "+token)
+		req.Header.Set("Content-Type", "application/json")
 		resp, err := client.Do(req)
 		require.NoError(t, err)
 		resp.Body.Close()
-		assert.Equal(t, http.StatusPermanentRedirect, resp.StatusCode)
-		assert.Equal(t, "/api/1.4/patches/?project=foo&state=new&state=rfc",
-			resp.Header.Get("Location"))
+		assert.Equal(t, tc.status, resp.StatusCode, "%s %s", tc.method, tc.path)
 	}
+
+	resp := s.get(t, "/api/patches/?project=test-project&per_page=1")
+	resp.Body.Close()
+	assert.Contains(t, resp.Header.Get("Link"),
+		"</api/1.4/patches/?page=2&per_page=1&project=test-project>; rel=\"next\"")
+
+	patch := getOne(t, s, fmt.Sprintf("/api/patches/%d", patchID))
+	assert.Equal(t, "abc", patch["commit_ref"])
+	assert.Equal(t, "success", patch["check"])
 }

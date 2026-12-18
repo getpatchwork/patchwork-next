@@ -231,9 +231,35 @@ func versionTransformer(ctx huma.Context, status string, v any) (any, error) {
 	return stripVersionedFields(v, ver), nil
 }
 
+// unversionedMiddleware serves unversioned paths with the latest API
+// version. Redirecting is not an option: some clients (e.g. pwclient) do
+// not follow redirects of POST and PATCH requests.
+func unversionedMiddleware(next http.Handler) http.Handler {
+	latest := supportedVersions[len(supportedVersions)-1]
+	prefix := fmt.Sprintf("/api/%d.%d/", latest.Major, latest.Minor)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rest, ok := strings.CutPrefix(r.URL.Path, "/api/")
+		resource, _, _ := strings.Cut(rest, "/")
+		// Versions and OpenAPI files have a dot in their name.
+		if !ok || resource == "" || resource == "docs" || resource == "schemas" ||
+			strings.Contains(resource, ".") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		u := *r.URL
+		u.Path = prefix + rest
+		u.RawPath = ""
+		r = r.WithContext(r.Context())
+		r.URL = &u
+		chi.RouteContext(r.Context()).RoutePath = u.Path
+		next.ServeHTTP(w, r)
+	})
+}
+
 func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus) chi.Router {
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
+	r.Use(unversionedMiddleware)
 	r.Use(middleware.StripSlashes)
 	r.Use(db.Middleware(database, bus))
 
@@ -309,20 +335,6 @@ func NewRouter(cfg *config.Config, database *bun.DB, bus db.EventBus) chi.Router
 		r.Get(prefix+"/series/{id}/mbox", h.seriesMbox)
 		r.Get(prefix+"/bundles/{id}/mbox", h.bundleMbox)
 	}
-
-	latest := supportedVersions[len(supportedVersions)-1]
-	latestPrefix := fmt.Sprintf("/api/%d.%d", latest.Major, latest.Minor)
-	// Unversioned paths only: "{resource:[a-z]+}" never matches a version
-	// segment, so chi still answers 404/405 for versioned paths.
-	unversioned := func(w http.ResponseWriter, r *http.Request) {
-		target := latestPrefix + strings.TrimPrefix(r.URL.Path, "/api")
-		if r.URL.RawQuery != "" {
-			target += "?" + r.URL.RawQuery
-		}
-		http.Redirect(w, r, target, http.StatusPermanentRedirect)
-	}
-	r.HandleFunc("/api/{resource:[a-z]+}", unversioned)
-	r.HandleFunc("/api/{resource:[a-z]+}/*", unversioned)
 
 	return r
 }
