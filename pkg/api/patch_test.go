@@ -67,6 +67,20 @@ func TestPatchDetailInvalid(t *testing.T) {
 	assert.Equal(t, 422, resp.StatusCode)
 }
 
+func TestPatchUnsetFieldsAreNull(t *testing.T) {
+	s := newTestServer(t)
+	projID := s.insertProject(t)
+	patchID := s.insertPatch(t, projID, "<null@test>", "p")
+
+	for _, patch := range []map[string]any{
+		getList(t, s, "/api/1.4/patches")[0],
+		getOne(t, s, fmt.Sprintf("/api/1.4/patches/%d", patchID)),
+	} {
+		assertValue(t, patch, "commit_ref", nil)
+		assertValue(t, patch, "pull_url", nil)
+	}
+}
+
 func TestPatchFilterArchived(t *testing.T) {
 	s := newTestServer(t)
 	projID := s.insertProject(t)

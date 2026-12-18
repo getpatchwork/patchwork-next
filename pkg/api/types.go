@@ -115,8 +115,8 @@ type PatchListResponse struct {
 	ListArchiveURL *string          `json:"list_archive_url,omitempty" since:"1.2"`
 	Date           time.Time        `json:"date"`
 	Name           string           `json:"name"`
-	CommitRef      *string          `json:"commit_ref,omitempty"`
-	PullURL        *string          `json:"pull_url,omitempty" format:"uri"`
+	CommitRef      *string          `json:"commit_ref"`
+	PullURL        *string          `json:"pull_url" format:"uri"`
 	State          string           `json:"state"`
 	Archived       bool             `json:"archived"`
 	Hash           string           `json:"hash"`
