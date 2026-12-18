@@ -275,13 +275,15 @@ func buildLinkHeader(ctx context.Context, page int, perPage, total int64) string
 		query.Set("page", strconv.FormatInt(p, 10))
 		return r.URL.Path + "?" + query.Encode()
 	}
-	link := fmt.Sprintf("<%s>; rel=\"first\", <%s>; rel=\"last\"", linkURL(1), linkURL(lastPage))
-	if page > 1 {
-		link += fmt.Sprintf(", <%s>; rel=\"prev\"", linkURL(int64(page-1)))
-	}
+	// pwclient only finds the next page when it comes first
+	link := ""
 	if int64(page) < lastPage {
-		link += fmt.Sprintf(", <%s>; rel=\"next\"", linkURL(int64(page+1)))
+		link = fmt.Sprintf("<%s>; rel=\"next\", ", linkURL(int64(page+1)))
 	}
+	if page > 1 {
+		link += fmt.Sprintf("<%s>; rel=\"prev\", ", linkURL(int64(page-1)))
+	}
+	link += fmt.Sprintf("<%s>; rel=\"first\", <%s>; rel=\"last\"", linkURL(1), linkURL(lastPage))
 	return link
 }
 

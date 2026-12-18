@@ -60,7 +60,8 @@ func TestPagination(t *testing.T) {
 
 	link := resp.Header.Get("Link")
 	assert.NotEmpty(t, link, "missing Link header")
-	assert.Contains(t, link, "</api/1.4/patches/?page=2&per_page=2>; rel=\"next\"")
+	// pwclient requires the next page to come first
+	assert.True(t, strings.HasPrefix(link, "</api/1.4/patches/?page=2&per_page=2>; rel=\"next\", "), link)
 
 	var patches []map[string]any
 	decodeJSON(t, resp, &patches)
