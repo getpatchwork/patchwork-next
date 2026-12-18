@@ -55,7 +55,7 @@ type ListPatchesInput struct {
 	Submitter []string  `query:"submitter,explode" doc:"Submitter IDs or emails"`
 	Delegate  []string  `query:"delegate,explode" doc:"Delegate IDs or usernames"`
 	State     []string  `query:"state,explode" doc:"State IDs or slugs"`
-	Archived  string    `query:"archived" enum:"true,false," doc:"Archived filter"`
+	Archived  BoolParam `query:"archived" doc:"Archived filter"`
 	Hash      []string  `query:"hash,explode" doc:"Patch hashes"`
 	Msgid     string    `query:"msgid" doc:"Message ID"`
 	Since     DateParam `query:"since" doc:"Earliest date"`
@@ -175,9 +175,9 @@ func (h *handler) UpdatePatch(
 		patch.DelegateID = body.Delegate
 		changed = true
 	}
-	if body.Archived != nil {
-		uq = uq.Set("archived = ?", *body.Archived)
-		patch.Archived = *body.Archived
+	if body.Archived.Valid {
+		uq = uq.Set("archived = ?", body.Archived.Bool)
+		patch.Archived = body.Archived.Bool
 		changed = true
 	}
 	if body.CommitRef != nil {
@@ -327,8 +327,8 @@ func applyPatchFilters(q *bun.SelectQuery, input *ListPatchesInput) *bun.SelectQ
 	}
 	q = whereIDOrName(q, "patch.state_id",
 		"SELECT id FROM state WHERE LOWER(slug) IN (?0) OR LOWER(name) IN (?0)", states)
-	if input.Archived != "" {
-		q = q.Where("patch.archived = ?", input.Archived == "true")
+	if input.Archived.Valid {
+		q = q.Where("patch.archived = ?", input.Archived.Bool)
 	}
 	if len(input.Hash) > 0 {
 		hashes := make([]string, len(input.Hash))

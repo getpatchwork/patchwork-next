@@ -86,10 +86,16 @@ func TestPatchFilterArchived(t *testing.T) {
 	projID := s.insertProject(t)
 	s.insertPatch(t, projID, "<pa@test>", "p")
 
-	items := getList(t, s, "/api/1.4/patches/?archived=false")
-	assert.Len(t, items, 1)
-	items = getList(t, s, "/api/1.4/patches/?archived=true")
-	assert.Len(t, items, 0)
+	for value, count := range map[string]int{
+		"": 1, "false": 1, "False": 1, "no": 1, "0": 1,
+		"true": 0, "True": 0, "yes": 0, "1": 0,
+	} {
+		items := getList(t, s, "/api/1.4/patches/?archived="+value)
+		assert.Len(t, items, count, value)
+	}
+	resp := s.get(t, "/api/1.4/patches/?archived=foo")
+	resp.Body.Close()
+	assert.Equal(t, 422, resp.StatusCode)
 }
 
 func TestPatchFilterHash(t *testing.T) {
@@ -243,14 +249,24 @@ func TestPatchUpdateArchived(t *testing.T) {
 	token := s.insertToken(t, userID)
 	s.makeMaintainer(t, userID, projID)
 
-	resp := s.authRequest(t, "PATCH",
-		fmt.Sprintf("/api/1.4/patches/%d", patchID), token,
-		map[string]bool{"archived": true})
-	require.Equal(t, 200, resp.StatusCode)
-
-	var result map[string]any
-	decodeJSON(t, resp, &result)
-	assert.Equal(t, true, result["archived"])
+	path := fmt.Sprintf("/api/1.4/patches/%d", patchID)
+	for _, tc := range []struct{ value, want any }{
+		{true, true},
+		{false, false},
+		{"yes", true},
+		{"no", false},
+	} {
+		resp := s.authRequest(t, "PATCH", path, token, map[string]any{"archived": tc.value})
+		require.Equal(t, 200, resp.StatusCode, tc.value)
+		var result map[string]any
+		decodeJSON(t, resp, &result)
+		assert.Equal(t, tc.want, result["archived"], tc.value)
+	}
+	for _, value := range []any{"foo", 2, nil} {
+		resp := s.authRequest(t, "PATCH", path, token, map[string]any{"archived": value})
+		resp.Body.Close()
+		assert.Equal(t, 422, resp.StatusCode, value)
+	}
 }
 
 func TestPatchUpdateInvalidDelegate(t *testing.T) {

@@ -265,12 +265,12 @@ type WebhookResponse struct {
 // Mutation body types
 
 type PatchUpdateBody struct {
-	State     *string `json:"state,omitempty"`
-	Delegate  *int    `json:"delegate,omitempty"`
-	Archived  *bool   `json:"archived,omitempty"`
-	CommitRef *string `json:"commit_ref,omitempty"`
-	PullURL   *string `json:"pull_url,omitempty" format:"uri"`
-	Related   *[]int  `json:"related,omitempty"`
+	State     *string   `json:"state,omitempty"`
+	Delegate  *int      `json:"delegate,omitempty"`
+	Archived  BoolParam `json:"archived,omitempty"`
+	CommitRef *string   `json:"commit_ref,omitempty"`
+	PullURL   *string   `json:"pull_url,omitempty" format:"uri"`
+	Related   *[]int    `json:"related,omitempty"`
 }
 
 type ProjectUpdateBody struct {

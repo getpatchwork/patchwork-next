@@ -6,10 +6,13 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -68,6 +71,42 @@ func (d *DateParam) UnmarshalText(b []byte) error {
 
 func (DateParam) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString}
+}
+
+// BoolParam is an optional boolean, usable as a query parameter or as a
+// JSON body field. On top of JSON booleans, it accepts the strings
+// supported by patchwork 3.x, which pwclient relies on.
+type BoolParam struct {
+	sql.NullBool
+}
+
+func (b *BoolParam) UnmarshalText(text []byte) error {
+	v := strings.ToLower(string(text))
+	switch v {
+	case "":
+		return nil
+	case "y", "yes", "on":
+		v = "true"
+	case "n", "no", "off":
+		v = "false"
+	}
+	value, err := strconv.ParseBool(v)
+	if err != nil {
+		return fmt.Errorf("invalid boolean %q", text)
+	}
+	b.Bool, b.Valid = value, true
+	return nil
+}
+
+func (b *BoolParam) UnmarshalJSON(data []byte) error {
+	return b.UnmarshalText(bytes.Trim(data, `"`))
+}
+
+func (BoolParam) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{AnyOf: []*huma.Schema{
+		{Type: huma.TypeBoolean},
+		{Type: huma.TypeString},
+	}}
 }
 
 type SearchParams struct {
